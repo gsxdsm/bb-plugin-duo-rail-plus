@@ -14,8 +14,10 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
+import { createPortal } from "react-dom";
 
 import { useThreadScrub } from "./thread-scrub";
+import { newButton } from "./editor-model";
 import { sidebarTrigger, useBackHold } from "./back-hold";
 import { expandChat, useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
@@ -342,20 +344,28 @@ export function DuoRail() {
   const rail = useRef<HTMLElement | null>(null);
   // Nothing until the layout is read, so a custom rail does not flash the default buttons first.
   const { layout } = useStoredLayout();
-  const buttons = layout?.[display].buttons ?? [];
+  const saved = layout?.[display].buttons ?? [];
+  const hasExpand = saved.some(({action}) => action.kind === "expand" ||
+    (action.kind === "menu" && action.items.some(item => item.action.kind === "expand")));
+  const addExpand = layout && !hasExpand && (settings.values?.mode === "manual" || settings.values?.mode === "auto");
+  const proposed = addExpand ? [...saved, newButton(saved, "expand")] : saved;
   const options = railOptions(settings.values ?? {}, display);
-  const { expanded, metrics, measuredCameraBlock } = useExpansion();
+  const { expanded, metrics, measuredCameraBlock, restoreButton } = useExpansion();
   const side = stripSide(viewport.insets);
   const clearance = Math.max(normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]),
     measuredCameraBlock === null ? 0 : measuredCameraBlock + 12);
-  const placement = expanded ? null : railPlacement({
+  const place = (buttonCount: number) => expanded ? null : railPlacement({
     options: {...options, below: options.show && options.below},
     insets: viewport.insets,
     viewportHeight: viewport.height,
     cameraClearance: clearance,
     defaultClearance: DEFAULT_CLEARANCES[display],
-    buttonCount: buttons.length,
+    buttonCount,
   });
+  const proposedPlacement = place(proposed.length);
+  // A short viewport should never lose the owner's shortcuts to an extra button.
+  const buttons = proposedPlacement ? proposed : saved;
+  const placement = proposedPlacement ?? (addExpand ? place(saved.length) : null);
   const covered = useCovered(rail, placement);
   // A command still running when the page goes (or this copy of Duo Rail is unloaded) is stopped and its
   // terminal closed; the watchdog on the server stops it anyway if the close does not get out.
@@ -385,6 +395,7 @@ export function DuoRail() {
   } : null;
   return (
     <>
+      {restoreButton && createPortal(<ActionIcon icon="Minimize2" />, restoreButton)}
       <div ref={probe} aria-hidden style={PROBE_STYLE} data-testid="duo-rail-probe" />
       {options.show && usage && <DuoUsageRailOverlay metrics={usage} display={display} />}
       {placement !== null && (

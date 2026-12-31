@@ -227,7 +227,7 @@ export function resolveRailSide(input: {
 /**
  * Where to put the Restore button once native expansion has moved the status
  * bar to the top. When the top safe-area band is tall enough (the folded
- * cover screen: about 82pt), the button sits inside it, vertically centred,
+ * cover screen: about 82pt), the button sits slightly above center,
  * right next to the status pill that holds the time (falling back to
  * whichever end is clear of it). When the band is
  * too thin (e.g. the unfolded inner screen), it would land on bb's header
@@ -249,8 +249,8 @@ export function placeRestoreInTopBand(input: {
   const pad = 4;
   const fitsBand = input.insetTop >= input.size + 2 * pad;
   const top = fitsBand
-    ? Math.round((input.insetTop - input.size) / 2)
-    : Math.round(input.insetTop + (input.chromeRowHeight ?? 48) + 8);
+    ? Math.max(pad, Math.round((input.insetTop - input.size) / 2) - 6)
+    : Math.round(input.insetTop + (input.chromeRowHeight ?? 48) + 2);
   const overlaps = (left: number) =>
     input.occlusions.some(
       (r) =>

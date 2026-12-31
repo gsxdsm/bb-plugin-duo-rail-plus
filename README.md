@@ -26,7 +26,7 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 Expand is on both displays by default. To add it to a custom layout, open **Buttons**, choose **Add button**, then select **Expand chat** as the action. You can also add **Toggle sidebar**. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
 
-Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.
+Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** hides the rail until you tap **Restore side rail**. Expand and Restore are temporary until you reload or change the layout.
 
 ![Weekly pace and usage rings](screenshots/weekly-pace.png)
 

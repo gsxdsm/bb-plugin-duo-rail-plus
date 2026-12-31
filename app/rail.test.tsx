@@ -701,6 +701,14 @@ it("blocks selection through a Back hold until release over the shifted panel", 
   }
 });
 
+it("adds Expand to the saved layout in button mode only when missing", async () => {
+  await renderRail({settings:{mode:"manual"}});
+  expect(screen.getAllByRole("button",{name:"Expand"})).toHaveLength(1);
+  cleanup();
+  await renderRail({settings:{mode:"off"}});
+  expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
+});
+
 it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore available", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
@@ -719,7 +727,7 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
   document.head.append(styles);
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   try {
-    await renderRail({settings:{foldedUsage:"below", cameraClearance:175}, stored: layout([
+    await renderRail({settings:{mode:"manual", foldedUsage:"below", cameraClearance:175}, stored: layout([
       DEFAULT_BUTTONS[0],
       {id:"side", label:"Sidebar", icon:"PanelLeft", action:{kind:"toggleSidebar"}},
       {id:"expand", label:"Expand", icon:"Maximize2", action:{kind:"expand"}},
@@ -733,10 +741,19 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
     expect(trigger.hasAttribute("aria-expanded")).toBe(false);
     fireEvent.click(button("Expand"));
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    expect(button("Restore side rail").style.top).toBe("244px");
+    expect(getComputedStyle(button("Restore side rail")).boxShadow).toBe("none");
     fireEvent.click(button("Restore side rail"));
     expect(button("Expand")).toBeTruthy();
     expect(screen.getByTestId("duo-rail").style.top).toBe("252px");
     expect(screen.queryByRole("button", {name:"Restore side rail"})).toBeNull();
+    // A prior Restore must not block an explicit switch to full width.
+    const bridge = app.appOverlays.find(o => o.id === "duo-rail-settings")!;
+    await renderSlot(bridge, {}, {settings:{mode:"auto"}});
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    await renderSlot(bridge, {}, {settings:{mode:"manual"}});
+    expect(button("Expand")).toBeTruthy();
+    await renderSlot(bridge, {}, {settings:{mode:"off"}});
   } finally {
     controller.abort();
     act(() => { dispose?.(); });
