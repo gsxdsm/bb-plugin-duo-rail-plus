@@ -73,6 +73,9 @@ export function railStyle(placement: RailPlacement, covered: boolean, topAnchore
     flexDirection: "column",
     alignItems: "center",
     gap: placement.gap,
+    ...(placement.scrollHeight ? {
+      maxHeight: placement.scrollHeight, overflowY: "auto", overscrollBehavior: "contain", scrollbarWidth: "none",
+    } : {}),
     // The column's gaps let taps through; only the buttons take them.
     pointerEvents: "none",
     // Covered, it fades out in place (and is inert: taps go to what is under it).
@@ -96,7 +99,7 @@ const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailB
       // button (a thread action with no thread open) still takes the pointer, so a tap on it does nothing
       // rather than fall through to the page under the rail.
       className={cn("pointer-events-auto disabled:pointer-events-auto disabled:cursor-default rounded-full p-0 text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]", className)}
-      style={{ ...style, width: size, height: size }}
+      style={{ ...style, width: size, height: size, flexShrink: 0 }}
     >
       {children}
     </Button>
@@ -355,8 +358,11 @@ export function DuoRail() {
   const clearance = Math.max(normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]),
     measuredCameraBlock === null ? 0 : measuredCameraBlock + 12);
   const place = (buttonCount: number) => expanded ? null : railPlacement({
-    options: {...options, below: options.show && options.below},
-    insets: viewport.insets,
+    options: {...options, below: options.show && options.below, keyboardUp: viewport.keyboardUp},
+    insets: viewport.keyboardUp ? {
+      ...viewport.insets,
+      bottom: Math.max(viewport.insets.bottom, viewport.height - (viewport.visibleBottom ?? viewport.height)),
+    } : viewport.insets,
     viewportHeight: viewport.height,
     cameraClearance: clearance,
     defaultClearance: DEFAULT_CLEARANCES[display],
@@ -397,7 +403,7 @@ export function DuoRail() {
     <>
       {restoreButton && createPortal(<ActionIcon icon="Minimize2" />, restoreButton)}
       <div ref={probe} aria-hidden style={PROBE_STYLE} data-testid="duo-rail-probe" />
-      {options.show && usage && <DuoUsageRailOverlay metrics={usage} display={display} />}
+      {options.show && !viewport.keyboardUp && usage && <DuoUsageRailOverlay metrics={usage} display={display} />}
       {placement !== null && (
         <nav
           ref={rail}

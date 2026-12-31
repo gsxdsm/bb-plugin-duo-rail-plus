@@ -38,6 +38,7 @@ export interface RailPlacement {
   /** Width and height of each button. */
   buttonSize: number;
   gap: number;
+  scrollHeight?: number;
 }
 
 export interface PlacementInput {
@@ -49,7 +50,7 @@ export interface PlacementInput {
   defaultClearance: number;
   /** How many buttons the rail shows. */
   buttonCount: number;
-  options?: {size: number; gap: number; margin: number; below: boolean};
+  options?: {size: number; gap: number; margin: number; below: boolean; keyboardUp?: boolean};
 }
 
 /** Apple's minimum touch target. A strip narrower than this cannot hold a button. */
@@ -90,18 +91,22 @@ export function railPlacement(input: PlacementInput): RailPlacement | null {
   const side = stripSide(input.insets);
   if (side === null) return null;
   const width = input.insets[side];
-  const buttonSize = Math.min(input.options?.size ?? BUTTON_SIZE, width);
   const cameraGap = normalizeClearance(input.cameraClearance, input.defaultClearance);
   const bottom = input.insets.bottom + (input.options?.margin ?? BOTTOM_MARGIN);
-  // When the keyboard shortens a top-pinned rail, tighten spacing before hiding the buttons.
+  const available = input.viewportHeight - bottom - cameraGap;
+  // Tighten spacing first, then keep at least a 44pt tap target while typing.
+  const sizeLimit = input.options?.keyboardUp ? Math.max(MIN_TOUCH_TARGET, Math.floor(available / input.buttonCount)) : width;
+  const buttonSize = Math.min(input.options?.size ?? BUTTON_SIZE, width, sizeLimit);
   const preferredGap = input.options?.gap ?? BUTTON_GAP;
-  const spare = input.viewportHeight - bottom - cameraGap - input.buttonCount * buttonSize;
-  const gap = input.options?.below && input.buttonCount > 1
+  const spare = available - input.buttonCount * buttonSize;
+  const gap = (input.options?.below || input.options?.keyboardUp) && input.buttonCount > 1
     ? Math.min(preferredGap, Math.max(0, Math.floor(spare / (input.buttonCount - 1))))
     : preferredGap;
   const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * gap;
-  // Between the camera gap and the home indicator, or not at all: a cut-off button is worse than none.
-  if (input.viewportHeight - bottom - column < cameraGap) return null;
+  if (column > available) {
+    if (!input.options?.keyboardUp || available < MIN_TOUCH_TARGET) return null;
+    return { side, width, bottom, cameraGap, buttonSize, gap, scrollHeight: available };
+  }
   return { side, width, bottom: input.options?.below ? input.viewportHeight - cameraGap - column : bottom, cameraGap, buttonSize, gap };
 }
 

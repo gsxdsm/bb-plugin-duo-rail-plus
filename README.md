@@ -80,8 +80,9 @@ when it is hidden. If bb's sidebar does not answer within two seconds, the butto
 **Export** copies both displays' buttons to the clipboard as text; **Import…** takes such a text from
 another bb (Save keeps it). The server refuses a layout the rail could not draw, and says why.
 
-Up to eight buttons fit on a display. When the column would reach above the camera gap (too many buttons
-for the gap you set, or the keyboard up), the rail hides rather than draw a cut-off button.
+Weekly usage rings hide while the keyboard is open and return when it closes. Navigation buttons
+stay available, tightening their spacing if needed. If the buttons still won't fit above the
+keyboard, swipe along the button column to reach the other shortcuts.
 
 ### Not offered
 

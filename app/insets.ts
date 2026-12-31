@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from "react";
 
 import type { Insets } from "../shared/placement";
+import { stepKeyboardFreeze } from "../rail-logic";
 
 export const ZERO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -38,6 +39,7 @@ export interface Viewport {
   insets: Insets;
   height: number;
   visibleBottom?: number;
+  keyboardUp?: boolean;
 }
 
 /**
@@ -50,14 +52,27 @@ export function useViewport(probe: RefObject<HTMLElement | null>): Viewport {
   useEffect(() => {
     const element = probe.current;
     if (element === null) return;
+    let baseline: { width: number; height: number } | null = null;
     const read = () => {
       const insets = readInsets(element);
       const height = window.innerHeight;
       const visual = window.visualViewport;
       const visibleBottom = visual ? visual.offsetTop + visual.height : height;
-      setViewport((previous) => (previous.height === height && previous.visibleBottom === visibleBottom && sameInsets(previous.insets, insets) ? previous : { insets, height, visibleBottom }));
+      const active = document.activeElement as HTMLElement | null;
+      const editableFocused = !!active && (active.isContentEditable || active.matches("input, textarea, select"));
+      // WebViews can shrink the whole window or only the visual viewport.
+      const step = stepKeyboardFreeze({
+        baseline, now: { width: window.innerWidth, height }, editableFocused,
+      });
+      baseline = step.baseline;
+      const keyboardUp = step.frozen || (editableFocused && !!visual && visual.scale === 1 && height - visual.height > 80);
+      setViewport((previous) => (previous.height === height && previous.visibleBottom === visibleBottom &&
+        previous.keyboardUp === keyboardUp && sameInsets(previous.insets, insets)
+        ? previous : { insets, height, visibleBottom, keyboardUp }));
     };
     read();
+    document.addEventListener("focusin", read);
+    document.addEventListener("focusout", read);
     window.visualViewport?.addEventListener("resize", read);
     window.visualViewport?.addEventListener("scroll", read);
     window.addEventListener("resize", read);
@@ -65,6 +80,8 @@ export function useViewport(probe: RefObject<HTMLElement | null>): Viewport {
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
     observer?.observe(element, { box: "border-box" });
     return () => {
+      document.removeEventListener("focusin", read);
+      document.removeEventListener("focusout", read);
       window.removeEventListener("resize", read);
       window.removeEventListener("orientationchange", read);
       window.visualViewport?.removeEventListener("resize", read);

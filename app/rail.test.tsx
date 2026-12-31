@@ -12,6 +12,10 @@ import { toast } from "sonner";
 // jsdom resolves no env(), so the viewport is what each test says it is.
 const viewport = vi.hoisted(() => ({ current: { insets: { top: 0, right: 0, bottom: 0, left: 0 }, height: 678 } as Viewport }));
 vi.mock("./insets", async (original) => ({ ...(await original<typeof import("./insets")>()), useViewport: () => viewport.current }));
+vi.mock("../usage-rings", async original => ({
+  ...(await original<typeof import("../usage-rings")>()),
+  DuoUsageRailOverlay: () => <div data-testid="weekly-usage" />,
+}));
 
 // bb before 0.51 has no Settings route, no thread flows, and evaluates a thread action's target field by field.
 const bb = vi.hoisted(() => ({ before051: false }));
@@ -702,10 +706,11 @@ it("blocks selection through a Back hold until release over the shifted panel", 
 });
 
 it("adds Expand to the saved layout in button mode only when missing", async () => {
-  await renderRail({settings:{mode:"manual"}});
+  const stored = layout(DEFAULT_BUTTONS.filter(button => button.action.kind !== "expand"));
+  await renderRail({stored, settings:{mode:"manual"}});
   expect(screen.getAllByRole("button",{name:"Expand"})).toHaveLength(1);
   cleanup();
-  await renderRail({settings:{mode:"off"}});
+  await renderRail({stored, settings:{mode:"off"}});
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
@@ -761,6 +766,27 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
     vi.unstubAllGlobals();
     trigger.remove();
   }
+});
+
+it.each([true, false])("hides only weekly usage during typing (folded %s)", async compact => {
+  setCompact(compact);
+  for (const keyboardUp of [false, true, false]) {
+    viewport.current = { insets: compact ? DUO : UNFOLDED, height: 678, visibleBottom: keyboardUp ? 370 : 678, keyboardUp };
+    await renderRail();
+    expect(!!screen.queryByTestId("weekly-usage")).toBe(!keyboardUp);
+    for (const name of ["Back", "New thread", "Expand", "More"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    if (keyboardUp) expect(screen.getByTestId("duo-rail").style.bottom).toBe("316px");
+    cleanup();
+  }
+});
+
+it("keeps shortcuts reachable by scrolling when the keyboard leaves less than four tap targets", async () => {
+  viewport.current = { insets: DUO, height: 370, keyboardUp: true };
+  await renderRail();
+  const rail = screen.getByTestId("duo-rail");
+  expect(rail.style.overflowY).toBe("auto");
+  expect(rail.style.maxHeight).toBe("153px");
+  expect(screen.getByRole("button", { name: "More" }).style.flexShrink).toBe("0");
 });
 
 it("pins the button column above the usage stack during keyboard transitions", async () => {
