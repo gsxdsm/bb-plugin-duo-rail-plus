@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { useBackHold } from "./back-hold";
 import { useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
-import { indicatorCentre, railOptions } from "../shared/plus";
+import { railShift, railOptions } from "../shared/plus";
 import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
 import {
@@ -56,12 +56,15 @@ import { useStoredLayout } from "./stored-layout";
  */
 const RAIL_Z_INDEX = 46;
 
-export function railStyle(placement: RailPlacement, covered: boolean, topAnchored = false): CSSProperties {
+export function railStyle(placement: RailPlacement, covered: boolean, topAnchored = false, shift = 0): CSSProperties {
   return {
     position: "fixed",
     ...(topAnchored ? { top: placement.cameraGap } : { bottom: placement.bottom }),
     [placement.side]: 0,
     width: placement.width,
+    // One-sided padding moves the flex center by half its width.
+    boxSizing: "border-box",
+    [placement.side === "right" ? "paddingRight" : "paddingLeft"]: shift * 2,
     zIndex: RAIL_Z_INDEX,
     display: "flex",
     flexDirection: "column",
@@ -354,10 +357,13 @@ export function DuoRail() {
   const column = placement ? buttons.length * placement.buttonSize + (buttons.length - 1) * placement.gap : 0;
   const top = placement && options.below ? placement.cameraGap + column : clearance - 12;
   const bottom = placement && !options.below ? placement.bottom + column + 8 : viewport.insets.bottom + options.margin;
+  const width = side ? viewport.insets[side] : 0;
+  const shift = options.show ? railShift(width, Math.max(options.ringSize, placement?.buttonSize ?? 0)) : 0;
+  const inset = width / 2 + shift;
   const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
     viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,
-    safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: viewport.insets[side],
-    centre: indicatorCentre(side, viewport.insets[side], window.innerWidth, options.ringSize),
+    safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: width,
+    centre: side === "left" ? inset : window.innerWidth - inset,
     controlsBottom: top, stackBottom: Math.min(viewport.height - bottom, viewport.visibleBottom ?? viewport.height),
   } : null;
   return (
@@ -374,7 +380,7 @@ export function DuoRail() {
           data-side={placement.side}
           data-display={display}
           data-covered={covered || undefined}
-          style={railStyle(placement, covered, options.show && options.below)}
+          style={railStyle(placement, covered, options.show && options.below, shift)}
         >
           {buttons.map((button) => (
             <RailItem key={button.id} button={button} size={placement.buttonSize} side={placement.side} />

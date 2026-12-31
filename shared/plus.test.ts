@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { indicatorCentre, orderedProviders, railOptions } from "./plus";
+import { railShift, orderedProviders, railOptions } from "./plus";
 import { railPlacement } from "./placement";
 import { planUsageRailStack } from "../rail-logic";
 
@@ -20,8 +20,8 @@ it("reserves separate button and ring regions on either display", () => {
   expect(railOptions({ foldedUsage:"hidden", buttonSize:-1 }, "folded")).toMatchObject({show:false,size:44});
 });
 
-it("aligns with the 3x screenshot and mirrors without overflowing narrow strips", () => {
-  expect(indicatorCentre("right",84,461,43) * 3).toBe(1239);
-  expect(indicatorCentre("left",84,461,43)).toBe(48);
-  expect(indicatorCentre("right",44,461,43)).toBe(439);
+it("keeps the shared centerline inside narrow strips for large shortcuts", () => {
+  expect(railShift(84, 48)).toBe(6);
+  expect(railShift(68, 64)).toBe(2);
+  expect(railShift(44, 44)).toBe(0);
 });

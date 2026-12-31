@@ -685,3 +685,11 @@ it("pins the button column above the usage stack during keyboard transitions", a
     cleanup();
   }
 });
+
+it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", async (side) => {
+  viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
+  await renderRail({ settings: { foldedUsage: "below" } });
+  const style = screen.getByTestId("duo-rail").style;
+  expect(style.boxSizing).toBe("border-box");
+  expect(style[side === "right" ? "paddingRight" : "paddingLeft"]).toBe("12px");
+});

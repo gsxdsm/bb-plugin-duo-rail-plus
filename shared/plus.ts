@@ -30,8 +30,6 @@ export function railOptions(values: Record<string, unknown>, display: Display) {
 
 // Reference at 3x: the status gauge sits 144px from the edge of a 252px strip.
 // Mirror the 6pt correction, reducing it only to keep narrow targets in bounds.
-export function indicatorCentre(side: "left" | "right", width: number, viewport: number, size: number) {
-  const shift = Math.min(6, Math.max(0, (width - Math.max(44, size)) / 2));
-  const inset = width / 2 + shift;
-  return side === "left" ? inset : viewport - inset;
+export function railShift(width: number, size: number) {
+  return Math.min(6, Math.max(0, (width - Math.max(44, size)) / 2));
 }
