@@ -24,6 +24,7 @@
 // bar off (status bar to the top, rail inset removed) or back on, and the CSS
 // expansion is not used. The plugin keeps the rail side while the inset is
 // gone, shows Restore in the top band, and restores native on Off or unload.
+import { sidebarTrigger } from "./app/back-hold";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   definePluginApp,
@@ -602,11 +603,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   sidebarButton.addEventListener(
     "click",
     () => {
-      const trigger =
-        document.querySelector<HTMLElement>(
-          '[data-testid="app-sidebar-trigger-overlay"] [data-sidebar="trigger"]',
-        ) ?? document.querySelector<HTMLElement>('[data-sidebar="trigger"]');
-      trigger?.click();
+      sidebarTrigger()?.click();
     },
     { signal },
   );

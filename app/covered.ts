@@ -45,7 +45,7 @@ export function isCovered(rail: Element, strip: Strip, stackAt: StackAt, padding
     const box = button.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) continue;
     const x = box.left + box.width / 2;
-    const under = stackAt(x, box.top + box.height / 2).find((element) => !rail.contains(element));
+    const under = stackAt(x, box.top + box.height / 2).find((element) => !rail.contains(element) && !element.closest(".bb-duo-usage-stack"));
     // Nothing at all: the button is off screen.
     if (under === undefined) return true;
     // Only the document itself: nothing of bb's there takes the pointer, as while a menu (the rail's own

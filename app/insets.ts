@@ -37,6 +37,7 @@ function sameInsets(a: Insets, b: Insets): boolean {
 export interface Viewport {
   insets: Insets;
   height: number;
+  visibleBottom?: number;
 }
 
 /**
@@ -52,9 +53,13 @@ export function useViewport(probe: RefObject<HTMLElement | null>): Viewport {
     const read = () => {
       const insets = readInsets(element);
       const height = window.innerHeight;
-      setViewport((previous) => (previous.height === height && sameInsets(previous.insets, insets) ? previous : { insets, height }));
+      const visual = window.visualViewport;
+      const visibleBottom = visual ? visual.offsetTop + visual.height : height;
+      setViewport((previous) => (previous.height === height && previous.visibleBottom === visibleBottom && sameInsets(previous.insets, insets) ? previous : { insets, height, visibleBottom }));
     };
     read();
+    window.visualViewport?.addEventListener("resize", read);
+    window.visualViewport?.addEventListener("scroll", read);
     window.addEventListener("resize", read);
     window.addEventListener("orientationchange", read);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
@@ -62,6 +67,8 @@ export function useViewport(probe: RefObject<HTMLElement | null>): Viewport {
     return () => {
       window.removeEventListener("resize", read);
       window.removeEventListener("orientationchange", read);
+      window.visualViewport?.removeEventListener("resize", read);
+      window.visualViewport?.removeEventListener("scroll", read);
       observer?.disconnect();
     };
   }, [probe]);

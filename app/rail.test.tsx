@@ -642,3 +642,46 @@ describe("the sidebar-footer item", () => {
     expect(app.experimentalSidebarFooterItems.map((item) => ({ id: item.id, label: item.label, kind: item.kind }))).toEqual([{ id: "sidebar-pages", label: "Duo Rail Plus", kind: "disclosure" }]);
   });
 });
+
+it("holds Back to open the sidebar without navigating, and preserves the next tap", async () => {
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  await renderRail({settings:{holdBackSidebar:true, foldedUsage:"below"}});
+  const trigger = document.createElement("button");
+  trigger.dataset.sidebar = "trigger";
+  const open = vi.fn();
+  trigger.onclick = open;
+  document.body.append(trigger);
+  const button = screen.getByRole("button", {name:"Back"});
+  vi.useFakeTimers();
+  try {
+    const down = () => fireEvent.pointerDown(button,{isPrimary:true,button:0,clientX:40,clientY:10});
+    down();
+    fireEvent.pointerCancel(button);
+    vi.advanceTimersByTime(600);
+    expect(open).not.toHaveBeenCalled();
+    down();
+    vi.advanceTimersByTime(501);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button,{detail:1});
+    expect(open).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+    down();
+    fireEvent.pointerUp(button);
+    fireEvent.click(button,{detail:1});
+    expect(back).toHaveBeenCalledOnce();
+  } finally {
+    trigger.remove();
+    vi.useRealTimers();
+  }
+});
+
+it("pins the button column above the usage stack during keyboard transitions", async () => {
+  for (const height of [678, 420, 678]) {
+    viewport.current.height = height;
+    await renderRail({settings:{foldedUsage:"below"}});
+    const column = screen.getByTestId("duo-rail");
+    expect(column.style.top).toBe("175px");
+    expect(column.style.bottom).toBe("");
+    cleanup();
+  }
+});

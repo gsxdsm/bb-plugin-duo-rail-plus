@@ -15,9 +15,10 @@ import {
 import { Fragment, forwardRef, useEffect, useMemo, useRef, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { useBackHold } from "./back-hold";
 import { useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
-import { railOptions } from "../shared/plus";
+import { indicatorCentre, railOptions } from "../shared/plus";
 import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
 import {
@@ -55,10 +56,10 @@ import { useStoredLayout } from "./stored-layout";
  */
 const RAIL_Z_INDEX = 46;
 
-export function railStyle(placement: RailPlacement, covered: boolean): CSSProperties {
+export function railStyle(placement: RailPlacement, covered: boolean, topAnchored = false): CSSProperties {
   return {
     position: "fixed",
-    bottom: placement.bottom,
+    ...(topAnchored ? { top: placement.cameraGap } : { bottom: placement.bottom }),
     [placement.side]: 0,
     width: placement.width,
     zIndex: RAIL_Z_INDEX,
@@ -296,6 +297,8 @@ function RailItem({ button, size, side }: { button: RailButtonConfig; size: numb
   const thread = useOpenThread();
   const features = useBbFeatures();
   const { action } = button;
+  const settings = useSettings();
+  const hold = useBackHold(action.kind === "back" && settings.values?.holdBackSidebar === true);
   if (!canRun(action, features)) return <RailButton label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
   if (action.kind === "archiveThread") return <ArchiveThreadButton button={button} size={size} />;
   if (action.kind === "menu") return <MenuButton label={button.label} icon={button.icon} items={action.items} size={size} side={side} />;
@@ -305,7 +308,7 @@ function RailItem({ button, size, side }: { button: RailButtonConfig; size: numb
     return <ThreadActionButton button={button} thread={thread} size={size} side={side} />;
   }
   return (
-    <RailButton label={button.label} size={size} onClick={() => runAction(action, deps, button.label)}>
+    <RailButton label={button.label} size={size} {...hold} onClick={() => runAction(action, deps, button.label)}>
       <ActionIcon icon={button.icon} />
     </RailButton>
   );
@@ -349,13 +352,13 @@ export function DuoRail() {
   const laneOn = (settings.values?.[SCROLL_LANE_SETTING] ?? DEFAULT_SCROLL_LANE) === true;
   const lane = laneOn ? laneGeometry(placement, buttons.length, viewport.height) : null;
   const column = placement ? buttons.length * placement.buttonSize + (buttons.length - 1) * placement.gap : 0;
-  const top = placement && options.below ? viewport.height - placement.bottom : clearance - 12;
+  const top = placement && options.below ? placement.cameraGap + column : clearance - 12;
   const bottom = placement && !options.below ? placement.bottom + column + 8 : viewport.insets.bottom + options.margin;
-  const usage = expanded ? metrics : side && !covered ? {
+  const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
     viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,
     safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: viewport.insets[side],
-    centre: side === "left" ? viewport.insets.left / 2 : window.innerWidth - viewport.insets.right / 2,
-    controlsBottom: top, stackBottom: viewport.height - bottom,
+    centre: indicatorCentre(side, viewport.insets[side], window.innerWidth, options.ringSize),
+    controlsBottom: top, stackBottom: Math.min(viewport.height - bottom, viewport.visibleBottom ?? viewport.height),
   } : null;
   return (
     <>
@@ -371,7 +374,7 @@ export function DuoRail() {
           data-side={placement.side}
           data-display={display}
           data-covered={covered || undefined}
-          style={railStyle(placement, covered)}
+          style={railStyle(placement, covered, options.show && options.below)}
         >
           {buttons.map((button) => (
             <RailItem key={button.id} button={button} size={placement.buttonSize} side={placement.side} />

@@ -50,10 +50,12 @@ export const usageRailCss = `
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
   scrollbar-width: none;
   color: var(--foreground);
 }
 .bb-duo-usage-ring {
+  scroll-snap-align: start;
   flex: none;
   display: grid;
   place-items: center;
@@ -87,8 +89,8 @@ export const usageRailCss = `
   align-items: center;
   line-height: 1;
 }
-.bb-duo-usage-icon { top: 16%; height: 30%; font-weight: 650; }
-.bb-duo-usage-icon > * { width: 31%; height: 100%; }
+.bb-duo-usage-icon { top: 11%; height: 35%; font-weight: 650; }
+.bb-duo-usage-icon > * { width: 36%; height: 100%; }
 .bb-duo-usage-countdown {
   top: 48%;
   font-size: 8px;
@@ -97,8 +99,8 @@ export const usageRailCss = `
   white-space: nowrap;
 }
 .bb-duo-usage-value {
-  bottom: -4%;
-  font-size: 10px;
+  bottom: -3%;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -529,7 +531,7 @@ function UsageStack({ metrics, layout, source }: {
       onScroll={() => setSelection(null)}
       style={{
         left: layout.left, top: layout.top, width: layout.width, gap: layout.gap,
-        maxHeight: layout.maxHeight, overflowY: layout.scrollable ? "auto" : "hidden",
+        maxHeight: layout.scrollable ? Math.floor((layout.maxHeight + layout.gap) / (layout.width + layout.gap)) * (layout.width + layout.gap) - layout.gap : layout.maxHeight, overflowY: layout.scrollable ? "auto" : "hidden",
       }}
     >
       {source.items.map((item) => {

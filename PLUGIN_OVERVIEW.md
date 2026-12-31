@@ -4,6 +4,8 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread and More. Remove every button on a display for a rings-only layout.
 
+Enable **Hold Back to show the sidebar** to open the sidebar with a half-second press. A quick tap still goes back.
+
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
 
 ## Usage and pace

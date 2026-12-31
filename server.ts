@@ -79,6 +79,7 @@ export default async function plugin(bb: BbPluginApi) {
     providerOrder: { type: "string", label: "Provider order", description: "Comma-separated IDs, e.g. codex, acp-antigravity, claude-code. Others follow in source order.", default: "" },
     hiddenRings: { type: "string", label: "Hide indicators", description: "Comma-separated provider IDs to omit only from this rail.", default: "" },
     showCountdown: { type: "boolean", label: "Show reset countdowns", default: true },
+    holdBackSidebar: { type: "boolean", label: "Hold Back to show the sidebar", description: "Hold a Back button for half a second to open the sidebar. Tap to go back.", default: false },
     showTicks: { type: "boolean", label: "Show pace marks on rings", default: true },
 
     [CAMERA_CLEARANCE_SETTING]: {

@@ -131,3 +131,13 @@ describe("leavesStripEmpty", () => {
     expect(leavesStripEmpty(page.element, 424, RIGHT)).toBe(false);
   });
 });
+
+it("ignores its own rings during keyboard resize without ignoring the drawer behind them", () => {
+  const rail = railWithButtons(1);
+  const rings = document.createElement("section");
+  rings.className = "bb-duo-usage-stack";
+  const face = rings.appendChild(document.createElement("button"));
+  expect(isCovered(rail, RIGHT, stack(rail,[face,document.body]))).toBe(false);
+  const drawer = layer({});
+  expect(isCovered(rail, RIGHT, stack(rail,[face,drawer.element]),drawer.paddingOf)).toBe(true);
+});
