@@ -8,7 +8,7 @@ import type { RailSide } from "../shared/placement";
 
 type Popup = { rows: RecentThread[]; top: number; left: number; width: number };
 
-export function useThreadScrub(count: number, side: RailSide, openMenu: () => void) {
+export function useThreadScrub(count: number, side: RailSide, delay: number, openMenu: () => void) {
   const { threads } = experimental_useSidebarThreads();
   const { threadId } = useBbContext();
   const navigate = useBbNavigate();
@@ -39,7 +39,7 @@ export function useThreadScrub(count: number, side: RailSide, openMenu: () => vo
       window.removeEventListener("keydown", escape);
       cancel();
     };
-  }, [count, side, threadId]);
+  }, [count, side, threadId, delay]);
 
   function hit(e: PointerEvent) {
     for (const row of Array.from(list.current?.querySelectorAll<HTMLElement>("[data-thread-id]") ?? [])) {
@@ -72,7 +72,7 @@ export function useThreadScrub(count: number, side: RailSide, openMenu: () => vo
         const left = side === "right" ? box.left - width - 10 : box.right + 10;
         const h = 44 + Math.max(1, rows.length) * 46;
         setPopup({ rows, width, left, top: Math.max(first, Math.min(box.top - h / 2 + box.height / 2, first + height - h - 16)) });
-      }, 420);
+      }, delay);
       press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, timer };
     },
     onPointerMove(e: PointerEvent<HTMLButtonElement>) {

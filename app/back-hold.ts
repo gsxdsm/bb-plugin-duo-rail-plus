@@ -33,7 +33,7 @@ function showSidebar(controller: AbortController) {
   trigger.click();
 }
 
-export function useBackHold(enabled: boolean) {
+export function useBackHold(enabled: boolean, delay: number) {
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const held = useRef(false);
@@ -42,7 +42,7 @@ export function useBackHold(enabled: boolean) {
   useEffect(() => () => {
     cancel();
     popup.current?.abort();
-  }, [enabled]);
+  }, [enabled, delay]);
   if (!enabled) return {};
   return {
     title: "Hold to show sidebar",
@@ -65,7 +65,7 @@ export function useBackHold(enabled: boolean) {
         document.addEventListener("keydown", e => {
           if (e.key === "Escape") controller.abort();
         }, { signal: controller.signal });
-      }, 500);
+      }, delay);
     },
     onPointerMove(event: PointerEvent<HTMLButtonElement>) {
       if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 10) cancel();

@@ -19,7 +19,7 @@ import { useThreadScrub } from "./thread-scrub";
 import { useBackHold } from "./back-hold";
 import { useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
-import { railShift, railOptions } from "../shared/plus";
+import { holdMs, railShift, railOptions } from "../shared/plus";
 import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
 import {
@@ -269,7 +269,8 @@ const menuSide = (side: RailSide) => (side === "right" ? "left" : "right");
 function MenuButton({ label, icon, items, size, side }: { label: string; icon: string; items: readonly MenuItem[]; size: number; side: RailSide }) {
   const [open, setOpen] = useState(false);
   const recent = items.find(item => item.action.kind === "recentThreads")?.action;
-  const { handlers, picker } = useThreadScrub(recent?.kind === "recentThreads" ? recent.count : 0, side, () => setOpen(true));
+  const delay = holdMs(useSettings().values?.longHoldMs);
+  const { handlers, picker } = useThreadScrub(recent?.kind === "recentThreads" ? recent.count : 0, side, delay, () => setOpen(true));
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
@@ -306,7 +307,7 @@ function RailItem({ button, size, side }: { button: RailButtonConfig; size: numb
   const features = useBbFeatures();
   const { action } = button;
   const settings = useSettings();
-  const hold = useBackHold(action.kind === "back" && settings.values?.holdBackSidebar === true);
+  const hold = useBackHold(action.kind === "back" && settings.values?.holdBackSidebar === true, holdMs(settings.values?.longHoldMs));
   if (!canRun(action, features)) return <RailButton label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
   if (action.kind === "archiveThread") return <ArchiveThreadButton button={button} size={size} />;
   if (action.kind === "menu") return <MenuButton label={button.label} icon={button.icon} items={action.items} size={size} side={side} />;

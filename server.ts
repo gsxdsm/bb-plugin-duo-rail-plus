@@ -2,6 +2,7 @@
 // plugin's own storage, behind the RPCs the rail and the Buttons editor use (shared/contract.ts). The
 // rail itself is the app overlay in app.tsx, and the editor a settings section there.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { DEFAULT_HOLD_MS, holdDuration } from "./shared/plus";
 import { defaults, hexColor } from "./pace-colors";
 import { z } from "zod";
 
@@ -79,7 +80,14 @@ export default async function plugin(bb: BbPluginApi) {
     providerOrder: { type: "string", label: "Provider order", description: "Comma-separated IDs, e.g. codex, acp-antigravity, claude-code. Others follow in source order.", default: "" },
     hiddenRings: { type: "string", label: "Hide indicators", description: "Comma-separated provider IDs to omit only from this rail.", default: "" },
     showCountdown: { type: "boolean", label: "Show reset countdowns", default: true },
-    holdBackSidebar: { type: "boolean", label: "Hold Back to show the sidebar", description: "Hold a Back button for half a second to open the sidebar. Tap to go back.", default: false },
+    longHoldMs: {
+      type: "number",
+      label: "Long hold time (ms)",
+      description: "Delay for Back and recent thread menus such as More. Enter 100 to 2000 milliseconds.",
+      default: DEFAULT_HOLD_MS,
+      experimental_schema: holdDuration,
+    },
+    holdBackSidebar: { type: "boolean", label: "Hold Back to show the sidebar", description: "Hold a Back button to open the sidebar. Tap to go back.", default: false },
     showTicks: { type: "boolean", label: "Show pace marks on rings", default: true },
 
     [CAMERA_CLEARANCE_SETTING]: {

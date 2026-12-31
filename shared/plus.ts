@@ -1,4 +1,11 @@
+import { z } from "zod";
 import type { Display } from "./layout";
+
+export const DEFAULT_HOLD_MS = 250;
+export const holdDuration = z.number().int().min(100).max(2000);
+export function holdMs(value: unknown) {
+  return holdDuration.safeParse(value).data ?? DEFAULT_HOLD_MS;
+}
 
 export function orderedProviders<T extends {providerId: string}>(items: T[], order: unknown, hidden: unknown) {
   const list = (v: unknown) => typeof v === "string" ? v.split(",").map(id => id.trim()).filter(Boolean) : [];

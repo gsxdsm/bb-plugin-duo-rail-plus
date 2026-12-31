@@ -6,7 +6,7 @@ In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts
 
 Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. A quick tap opens the regular menu. The picker uses the menu’s Recent threads count.
 
-Enable **Hold Back to show the sidebar** to open the sidebar with a half-second press. A quick tap still goes back.
+Enable **Hold Back to show the sidebar** to open the sidebar with a long press. A quick tap still goes back. **Long hold time (ms)** controls both Back and More. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
 

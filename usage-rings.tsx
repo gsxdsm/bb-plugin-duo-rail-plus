@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import {
   experimental_ProviderIcon as ProviderIcon,
-  experimental_Icon as Icon,
   experimental_useProviders,
   useSdk,
   useSettings,
@@ -317,7 +316,13 @@ type ProviderEntry = ReturnType<typeof experimental_useProviders>["providers"][n
 
 function ProviderMark({ item, entry }: { item: RailUsageItem; entry: ProviderEntry | undefined }) {
   if (["muse", "muse-code", "acp-muse-code"].includes(item.providerId)) {
-    return <Icon name="provider-acp/registry-muse-code" fallback="provider-muse/muse" aria-hidden />;
+    // The Muse Code registry icon has two paths. Center just the M without the prompt chevron.
+    // https://github.com/agentclientprotocol/registry/blob/main/muse-code/icon.svg
+    return (
+      <svg viewBox="4.64 2 20 20" fill="#2583FF" aria-hidden="true">
+        <path d="M9.12 5.39C9.87 5.39 10.39 5.85 10.39 6.72C10.39 7.59 10.23 8.77 10.02 10.34C9.88 11.54 9.65 13.08 9.54 13.76C9.77 13.32 10.3 12.31 10.39 12.11C11.5 9.87 12.67 7.87 13.01 7.33C13.45 6.6 13.9 6.32 14.47 6.32C15.21 6.32 15.62 6.91 15.62 7.87C15.62 8.62 15.51 9.95 15.36 11.34C15.29 11.95 15.18 13.21 15.1 14.05C15.82 12.77 17.15 10.41 17.69 9.59C18.15 8.87 18.62 8.41 19.29 8.41C19.88 8.41 20.46 8.78 20.43 9.8C20.36 11.31 20.15 14.53 20.05 16.01C20.85 14.83 21.55 13.7 21.9 13.12C22.23 12.57 22.55 12.11 23.15 12.11C23.66 12.11 24 12.45 24 13.02C24 13.59 23.59 14.29 23.23 14.92C22.87 15.55 22.16 16.59 21.73 17.13C21.32 17.65 21.03 17.97 20.75 18.18C20.41 18.46 20.06 18.61 19.54 18.61C19.08 18.61 18.7 18.46 18.44 18.18C18.16 17.89 18.03 17.46 18.01 16.94C18 16.41 18.06 15.44 18.15 14.58C18.23 13.57 18.33 12.61 18.4 11.96C17.68 13.28 16.17 16 15.49 17.07C14.83 18.12 14.52 18.48 13.82 18.48C13.11 18.48 12.82 17.99 12.8 17.23C12.79 16.41 13.39 11.58 13.61 9.88C13.24 10.64 12.43 12.34 11.93 13.36C11.42 14.41 10.55 16.17 9.94 17.2C9.5 17.94 8.98 18.48 8.24 18.48C7.5 18.48 7.16 17.9 7.16 17.08C7.16 16.26 7.3 15.05 7.57 13.39C7.66 12.79 8.17 9.58 8.4 8.16C8.08 8.66 7.6 9.42 7.27 9.87C6.9 10.37 6.6 10.57 6.18 10.57C5.93 10.57 5.72 10.45 5.57 10.31C5.39 10.14 5.28 9.9 5.28 9.64C5.28 9.27 5.38 8.95 5.87 8.29C6.37 7.58 6.95 6.82 7.45 6.3C8.02 5.71 8.51 5.39 9.12 5.39Z" />
+      </svg>
+    );
   }
   if (entry) return <ProviderIcon providerKind="agent" provider={entry} aria-hidden />;
   return <span aria-hidden>{(item.name ?? item.providerId).slice(0, 1).toUpperCase()}</span>;

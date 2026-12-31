@@ -643,9 +643,9 @@ describe("the sidebar-footer item", () => {
   });
 });
 
-it("holds Back to open the sidebar without navigating, and preserves the next tap", async () => {
+it.each([undefined, 650])("holds Back for the configured time (%s) and preserves the next tap", async longHoldMs => {
   const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
-  await renderRail({settings:{holdBackSidebar:true, foldedUsage:"below"}});
+  await renderRail({settings:{holdBackSidebar:true, foldedUsage:"below", ...(longHoldMs ? {longHoldMs} : {})}});
   const trigger = document.createElement("button");
   trigger.dataset.sidebar = "trigger";
   const open = vi.fn();
@@ -660,7 +660,9 @@ it("holds Back to open the sidebar without navigating, and preserves the next ta
     vi.advanceTimersByTime(600);
     expect(open).not.toHaveBeenCalled();
     down();
-    vi.advanceTimersByTime(501);
+    vi.advanceTimersByTime((longHoldMs ?? 250) - 1);
+    expect(open).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     fireEvent.pointerUp(button);
     fireEvent.click(button,{detail:1});
     expect(open).toHaveBeenCalledOnce();
@@ -696,14 +698,17 @@ it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", 
 
 it.each([true, false])("selects by holding More and dragging without reopening the menu (compact %s)", async compact => {
   setCompact(compact);
-  const slot = await renderRail({ sidebarThreads:{threads:[PIN_TARGET_THREAD, {...(PIN_TARGET_THREAD as object), id:"next",displayTitle:"Next",latestAttentionAt:4} as never]} });
+  const longHoldMs = compact ? undefined : 650;
+  const slot = await renderRail({ settings:longHoldMs ? {longHoldMs} : {}, sidebarThreads:{threads:[PIN_TARGET_THREAD, {...(PIN_TARGET_THREAD as object), id:"next",displayTitle:"Next",latestAttentionAt:4} as never]} });
   const more = screen.getByRole("button",{name:"More"});
   const pointer = {button:0,isPrimary:true,pointerId:77,pointerType:"touch",clientX:400,clientY:350};
   vi.useFakeTimers();
   try {
     const hold = () => {
       fireEvent.pointerDown(more,pointer);
-      act(() => vi.advanceTimersByTime(450));
+      act(() => vi.advanceTimersByTime((longHoldMs ?? 250) - 1));
+      expect(screen.queryByRole("listbox")).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
       return screen.getByRole("option",{name:"Next"});
     };
     hold();
