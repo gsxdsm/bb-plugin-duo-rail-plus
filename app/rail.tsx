@@ -16,12 +16,12 @@ import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type Compon
 import { toast } from "sonner";
 import { createPortal } from "react-dom";
 
-import { useThreadScrub } from "./thread-scrub";
+import { useButtonHold } from "./thread-scrub";
 import { newButton } from "./editor-model";
-import { sidebarTrigger, useBackHold } from "./back-hold";
-import { expandChat, useExpansion } from "../expansion";
+import { sidebarTrigger } from "./back-hold";
+import { expandChat, DockRestore, useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
-import { DEFAULT_POPUP_ROWS, holdMs, popupRows, railShift, railOptions } from "../shared/plus";
+import { railShift, railOptions } from "../shared/plus";
 import { ThreadStatus } from "./thread-status";
 import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
@@ -86,10 +86,11 @@ export function railStyle(placement: RailPlacement, covered: boolean, topAnchore
   };
 }
 
-type RailButtonProps = ComponentPropsWithoutRef<"button"> & { label: string; size: number };
+type RailButtonProps = { config: RailButtonConfig; side: RailSide; openMenu?: () => void } & ComponentPropsWithoutRef<"button"> & { label: string; size: number };
 
 /** A symbol-only button at least Apple's minimum touch target. A ref, for the menu trigger. */
-const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailButton({ label, size, className, style, children, ...props }, ref) {
+const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailButton({ config, side, openMenu, label, size, className, style, children, ...props }, ref) {
+  const { handlers, picker, dot, status } = useButtonHold(config, side, openMenu);
   return (
     <Button
       ref={ref}
@@ -97,13 +98,19 @@ const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailB
       variant="ghost"
       aria-label={label}
       {...props}
+      {...handlers}
+      aria-description={status ?? undefined}
+      onPointerDown={event => {
+        if (!props.disabled) handlers.onPointerDown?.(event);
+        if (!event.defaultPrevented) props.onPointerDown?.(event);
+      }}
       // A menu trigger passes its own class and style; merged, so the button keeps taking taps. A disabled
       // button (a thread action with no thread open) still takes the pointer, so a tap on it does nothing
       // rather than fall through to the page under the rail.
       className={cn("pointer-events-auto disabled:pointer-events-auto disabled:cursor-default rounded-full p-0 text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]", className)}
-      style={{ ...style, width: size, height: size, flexShrink: 0, scrollSnapAlign: "start" }}
+      style={{ ...style, ...handlers.style, position:"relative", width: size, height: size, flexShrink: 0, scrollSnapAlign: "start" }}
     >
-      {children}
+      {children}{dot}{picker}
     </Button>
   );
 });
@@ -179,10 +186,10 @@ function useArchiveOpenThread(): (() => void) | null {
   return () => void requests.requestArchive([threadId]).catch(reportFailure("Archive thread"));
 }
 
-function ArchiveThreadButton({ button, size }: { button: RailButtonConfig; size: number }) {
+function ArchiveThreadButton({ button, size, side }: { side: RailSide; button: RailButtonConfig; size: number }) {
   const archive = useArchiveOpenThread();
   return (
-    <RailButton label={button.label} size={size} disabled={archive === null} onClick={archive ?? undefined}>
+    <RailButton config={button} side={side} label={button.label} size={size} disabled={archive === null} onClick={archive ?? undefined}>
       <ActionIcon icon={button.icon} />
     </RailButton>
   );
@@ -284,21 +291,15 @@ function MenuRows({ items, showSettings }: { items: readonly MenuItem[]; showSet
  */
 const menuSide = (side: RailSide) => (side === "right" ? "left" : "right");
 
-function MenuButton({ label, icon, items, size, side }: { label: string; icon: string; items: readonly MenuItem[]; size: number; side: RailSide }) {
+function MenuButton({ button, label, icon, items, size, side }: { button: RailButtonConfig; label: string; icon: string; items: readonly MenuItem[]; size: number; side: RailSide }) {
   const [open, setOpen] = useState(false);
-  const recent = items.find(item => item.action.kind === "recentThreads")?.action;
-  const { values } = useSettings();
-  const delay = holdMs(values?.longHoldMs);
-  const count = popupRows.safeParse(values?.popupRows).data ?? DEFAULT_POPUP_ROWS;
-  const { handlers, picker } = useThreadScrub(recent ? count : 0, side, delay, () => setOpen(true));
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <RailButton label={label} size={size} {...handlers}>
+        <RailButton config={button} side={side} label={label} size={size} openMenu={() => setOpen(true)}>
           <ActionIcon icon={icon} />
         </RailButton>
       </DropdownMenuTrigger>
-      {picker}
       <DropdownMenuContent side={menuSide(side)} align="end" mobileTitle={label}>
         <MenuRows items={items} showSettings={icon === "MoreHorizontal"} />
       </DropdownMenuContent>
@@ -309,13 +310,13 @@ function MenuButton({ label, icon, items, size, side }: { label: string; icon: s
 function ThreadActionButton({ button, thread, size, side }: { button: RailButtonConfig; thread: ThreadTarget; size: number; side: RailSide }) {
   const key = button.action.kind === "threadAction" ? button.action.key : "";
   const action = useThreadAction(thread, key);
-  if (action === null) return <RailButton label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
+  if (action === null) return <RailButton config={button} side={side} label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
   if (action.choices !== undefined) {
     const item: MenuItem = { id: button.id, label: button.label, icon: button.icon, action: { kind: "threadAction", key } };
-    return <MenuButton label={action.label} icon={button.icon} items={[item]} size={size} side={side} />;
+    return <MenuButton button={button} label={action.label} icon={button.icon} items={[item]} size={size} side={side} />;
   }
   return (
-    <RailButton label={action.label} size={size} disabled={action.disabled} onClick={() => void action.run().catch(reportFailure(action.label))}>
+    <RailButton config={button} side={side} label={action.label} size={size} disabled={action.disabled} onClick={() => void action.run().catch(reportFailure(action.label))}>
       <ActionIcon icon={button.icon} />
     </RailButton>
   );
@@ -326,18 +327,16 @@ function RailItem({ button, size, side }: { button: RailButtonConfig; size: numb
   const thread = useOpenThread();
   const features = useBbFeatures();
   const { action } = button;
-  const settings = useSettings();
-  const hold = useBackHold(action.kind === "back" && settings.values?.holdBackSidebar === true, holdMs(settings.values?.longHoldMs));
-  if (!canRun(action, features)) return <RailButton label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
-  if (action.kind === "archiveThread") return <ArchiveThreadButton button={button} size={size} />;
-  if (action.kind === "menu") return <MenuButton label={button.label} icon={button.icon} items={action.items} size={size} side={side} />;
-  if (action.kind === "recentThreads") return <MenuButton label={button.label} icon={button.icon} items={[{ ...button, action }]} size={size} side={side} />;
+  if (!canRun(action, features)) return <RailButton config={button} side={side} label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
+  if (action.kind === "archiveThread") return <ArchiveThreadButton side={side} button={button} size={size} />;
+  if (action.kind === "menu") return <MenuButton button={button} label={button.label} icon={button.icon} items={action.items} size={size} side={side} />;
+  if (action.kind === "recentThreads") return <MenuButton button={button} label={button.label} icon={button.icon} items={[{ ...button, action }]} size={size} side={side} />;
   if (action.kind === "threadAction") {
-    if (thread === null) return <RailButton label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
+    if (thread === null) return <RailButton config={button} side={side} label={button.label} size={size} disabled><ActionIcon icon={button.icon} /></RailButton>;
     return <ThreadActionButton button={button} thread={thread} size={size} side={side} />;
   }
   return (
-    <RailButton label={button.label} size={size} {...hold} onClick={() => runAction(action, deps, button.label)}>
+    <RailButton config={button} side={side} label={button.label} size={size} onClick={() => runAction(action, deps, button.label)}>
       <ActionIcon icon={button.icon} />
     </RailButton>
   );
@@ -410,7 +409,7 @@ export function DuoRail() {
   } : null;
   return (
     <>
-      {restoreButton && createPortal(<ActionIcon icon="Minimize2" />, restoreButton)}
+      {restoreButton && createPortal(<DockRestore />, restoreButton)}
       <div ref={probe} aria-hidden style={PROBE_STYLE} data-testid="duo-rail-probe" />
       {options.show && !viewport.keyboardUp && usage && <DuoUsageRailOverlay metrics={usage} display={display} />}
       {placement !== null && (

@@ -530,12 +530,14 @@ function IconPicker({ id, value, onChange }: { id: string; value: string; onChan
 type Entry = RailButton | MenuItem;
 
 function EntryEditor<T extends Entry>({
+  isButton,
   entry,
   kinds,
   choices,
   focusName,
   onChange,
 }: {
+  isButton: boolean;
   entry: T;
   kinds: readonly ActionChoice[];
   choices: Choices;
@@ -571,6 +573,25 @@ function EntryEditor<T extends Entry>({
           </Select>
         )}
       </Field>
+      {isButton && <>
+        <Field label="Long press" hint="Expand and Restore share this action.">
+          {(id) => <Select id={id} value={(entry as RailButton).holdAction ?? ""}
+            onChange={event => onChange({...entry, holdAction: event.target.value || undefined})}>
+            <option value="">{action.kind === "back" ? "Default (use Back setting)" : "Default (recent threads)"}</option>
+            <option value="recentThreads">Recent threads</option>
+            <option value="sidebar">Show sidebar</option>
+            <option value="none">Off</option>
+          </Select>}
+        </Field>
+        <Field label="Thread status dot" hint="Amber means a thread needs you. Green means unread.">
+          {(id) => <Select id={id} value={String((entry as RailButton).showStatus ?? "")}
+            onChange={event => onChange({...entry, showStatus: event.target.value === "" ? undefined : event.target.value === "true"})}>
+            <option value="">Automatic (recent threads on hold)</option>
+            <option value="true">On</option>
+            <option value="false">Off</option>
+          </Select>}
+        </Field>
+      </>}
       {!available && (
         <p role="alert" className="text-xs text-destructive">
           This bb cannot do that: it needs bb 0.51 or newer. The button shows greyed out until bb is updated.
@@ -671,7 +692,7 @@ function EntryList<T extends Entry>({
               </Button>
             </div>
             {open === entry.id && (
-              <EntryEditor entry={entry} kinds={kinds} choices={choices} focusName={added === entry.id} onChange={(next) => onChange(replaceAt(entries, index, next))} />
+              <EntryEditor isButton={what === "button"} entry={entry} kinds={kinds} choices={choices} focusName={added === entry.id} onChange={(next) => onChange(replaceAt(entries, index, next))} />
             )}
           </li>
         ))}

@@ -24,7 +24,12 @@
 // bar off (status bar to the top, rail inset removed) or back on, and the CSS
 // expansion is not used. The plugin keeps the rail side while the inset is
 // gone and restores native on unload.
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { useButtonHold } from "./app/thread-scrub";
+import { useStoredLayout } from "./app/stored-layout";
+import { displayFor } from "./shared/layout";
+import { useIsCompactViewport } from "./components/ui/hooks/use-compact-viewport";
 import { Icon } from "./components/ui/icon";
 import {
   definePluginApp,
@@ -55,7 +60,7 @@ type Mode = "auto" | "manual" | "off";
 
 interface DuoState {
   mode: Mode;
-  restoreButton: HTMLButtonElement | null;
+  restoreButton: HTMLDivElement | null;
   showUsageRings: boolean;
   usageRail: UsageRailMetrics | null;
   /** Height of the camera + status bar block at the top of the rail. */
@@ -294,6 +299,8 @@ function parseSideInset(value: unknown): number {
 
 const ON = (side: Side) => `html[${ATTR_EXPANDED}="${side}"]`;
 const ANY = `html[${ATTR_EXPANDED}]`;
+const COMPOSERS = "[data-app-composer]";
+const LATEST = 'button[aria-label="Scroll to latest event"]';
 const cls = (name: string) => `[class*="${name}"]`;
 
 const CSS = `
@@ -366,8 +373,22 @@ body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-cap, .bb-duo-usage-sta
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${usageRailCss}
 .bb-duo-toggle:active { background: var(--accent); }
-.bb-duo-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.bb-duo-toggle > button {
+  display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: inherit;
+  background: transparent; padding: 0; color: inherit; cursor: pointer; box-shadow: none;
+}
+.bb-duo-toggle > button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .bb-duo-toggle :is([data-icon-root], svg) { width: 22px; height: 22px; }
+.bb-duo-row-restore {
+  display: grid; place-items: center; flex: none; z-index: 20;
+  width: 32px; height: 32px; margin: -80px 0 0 8px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--background);
+  color: var(--foreground); box-shadow: none; cursor: pointer;
+}
+.bb-duo-row-restore :is([data-icon-root], svg) { width: 16px; height: 16px; }
+[data-prompt-jump-button] ~ .bb-duo-row-restore { width: 24px; height: 24px; margin-top: -42px; }
+[data-chat-expanded] .bb-duo-row-restore { margin-top: 0 !important; }
+.bb-duo-row-restore:hover { background: var(--accent); }
 
 /* Unfolded with the status bar at the top: bb's thread header (title, its
    menu and controls) moves up into the status row and stops short of the
@@ -538,21 +559,14 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
   document.body.appendChild(probe);
 
-  const toggle = document.createElement("button");
-  toggle.type = "button";
+  const toggle = document.createElement("div");
   toggle.className = "bb-duo-toggle";
   toggle.setAttribute("data-bb-plugin", "duo-rail-plus");
   toggle.setAttribute("data-testid", "duo-rail-toggle");
   toggle.hidden = true;
-  toggle.addEventListener(
-    "click",
-    () => setState({ override: false }),
-    { signal },
-  );
   document.body.appendChild(toggle);
   setState({ restoreButton: toggle });
-  toggle.setAttribute("aria-label", "Restore side rail");
-  toggle.title = "Restore side rail";
+
 
   const cap = document.createElement("div");
   cap.className = "bb-duo-cap";
@@ -902,7 +916,19 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     // fallback for older apps and browsers.
     if (side && !useNative) root.setAttribute(ATTR_EXPANDED, side);
     else root.removeAttribute(ATTR_EXPANDED);
-    root.style.setProperty(VAR_CAMERA, `${railBlockHeight(s)}px`);
+    // The keyboard can push the entire composer stack under the camera mask.
+    // Only mask the transcript, never banners, controls or the input itself.
+    let maskBottom = railBlockHeight(s);
+    if (side && !useNative) {
+      const rail = cap.getBoundingClientRect();
+      for (const el of Array.from(document.querySelectorAll(COMPOSERS))) {
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 0 && rect.bottom > 0 && rect.right > rail.left && rect.left < rail.right) {
+          maskBottom = Math.min(maskBottom, Math.max(0, rect.top));
+        }
+      }
+    }
+    root.style.setProperty(VAR_CAMERA, `${maskBottom}px`);
     root.style.setProperty(VAR_SIDE, `${s.sideInset}px`);
     const topRow = topRowGeometry(s);
     if (topRow) {
@@ -1007,6 +1033,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   shellObserver.observe(toggle);
   const observed = new Set<Element>();
   const OBSERVE = [
+    COMPOSERS,
     '[data-testid="app-nav-rail"] > :first-child',
     "[data-app-content-shell]",
     'header:has([data-testid="app-page-header-content-row"])',
@@ -1030,8 +1057,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       for (const node of [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)]) {
         if (!(node instanceof Element)) continue;
         if (
-          node.matches("[data-split-pane-id], header") ||
-          node.querySelector("[data-split-pane-id], [data-testid='app-page-header-content-row']")
+          node.matches("[data-split-pane-id], header, [data-app-composer]") ||
+          node.querySelector("[data-split-pane-id], [data-testid='app-page-header-content-row'], [data-app-composer]")
         ) {
           measure();
           return;
@@ -1129,10 +1156,54 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
 // ---------------------------------------------------------------------------
 // React pieces.
 
+function useRestoreHold(side: "composer" | "left" | "right") {
+  const display = displayFor(useIsCompactViewport());
+  const buttons = useStoredLayout().layout?.[display].buttons;
+  const expand = buttons?.find(button => button.action.kind === "expand") ??
+    buttons?.find(button => button.action.kind === "menu" && button.action.items.some(item => item.action.kind === "expand"));
+  const { handlers, dot, picker, status } = useButtonHold(expand, side);
+  return {
+    props: {
+      "aria-label": "Restore side rail", "aria-description": status ?? undefined,
+      title: "Restore side rail", ...handlers,
+      style: {...handlers.style, position:"relative" as const},
+      onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+        handlers.onPointerDown?.(event);
+        event.preventDefault();
+      },
+      onClick: () => setState({override:false}),
+    },
+    content: <><Icon name="Minimize2" />{dot}{picker}</>,
+  };
+}
+
+export function DockRestore() {
+  const current = useSyncExternalStore(subscribe, getState);
+  const { props, content } = useRestoreHold(current.railSide ?? "right");
+  return <button type="button" {...props}>{content}</button>;
+}
+
 function ComposerRestore() {
+  const { props, content } = useRestoreHold("composer");
   const current = useSyncExternalStore(subscribe, getState);
   const expanded = expandedSide(current) !== null;
   const button = useRef<HTMLButtonElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const shell = marker.current?.closest(COMPOSERS);
+    const parent = shell?.parentElement;
+    if (!shell || !parent) return;
+    // bb renders the zero-height scroll row immediately before the composer.
+    const findRow = () => {
+      const sibling = shell.previousElementSibling;
+      setRow(sibling instanceof HTMLElement && sibling.querySelector(`:scope > ${LATEST}`) ? sibling : null);
+    };
+    findRow();
+    const observer = new MutationObserver(findRow);
+    observer.observe(parent, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [expanded]);
   useLayoutEffect(() => {
     const element = button.current;
     if (!element) return;
@@ -1143,18 +1214,19 @@ function ComposerRestore() {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [expanded]);
+  }, [expanded, row]);
   if (!expanded) return null;
-  return (
-    <div className="flex justify-end">
-      <button ref={button} type="button" aria-label="Restore side rail" title="Restore side rail"
-        className="flex size-11 items-center justify-center rounded-full text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]"
-        onPointerDown={event => event.preventDefault()}
-        onClick={() => setState({override:false})}>
-        <Icon name="Minimize2" />
-      </button>
-    </div>
+  const control = (
+    <button ref={button} type="button" {...props}
+      className={row ? "bb-duo-row-restore" : "flex size-11 items-center justify-center rounded-full text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]"}
+    >
+      {content}
+    </button>
   );
+  return <>
+    <span hidden ref={marker} />
+    {row ? createPortal(control, row) : <div className="flex justify-end">{control}</div>}
+  </>;
 }
 
 /** Feeds plugin settings into the store; renders nothing. */

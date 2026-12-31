@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { rpcContract } from "../shared/contract";
@@ -136,6 +136,16 @@ function saved(layoutSet: ReturnType<typeof vi.fn>): Layout {
 const labels = () => within(screen.getByRole("list", { name: "Buttons" })).getAllByRole("listitem").filter((item) => item.parentElement?.getAttribute("aria-label") === "Buttons").map((item) => item.getAttribute("aria-label"));
 
 describe("the button editor", () => {
+  it("saves an independent hold action and thread dot for Expand", async () => {
+    const { layoutSet } = await renderEditor();
+    fireEvent.click(screen.getByRole("button", {name:"Edit Expand"}));
+    fireEvent.change(screen.getByLabelText("Long press"), {target:{value:"sidebar"}});
+    fireEvent.change(screen.getByLabelText("Thread status dot"), {target:{value:"false"}});
+    fireEvent.click(screen.getByRole("button", {name:"Save"}));
+    await waitFor(() => expect(layoutSet).toHaveBeenCalled());
+    expect(saved(layoutSet).folded.buttons[2]).toMatchObject({holdAction:"sidebar", showStatus:false});
+    expect(saved(layoutSet).unfolded.buttons[2].holdAction).toBeUndefined();
+  });
   it("shows the default buttons, saved", async () => {
     await renderEditor();
     expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
@@ -354,7 +364,7 @@ describe("the button editor", () => {
     const row = screen.getAllByRole("listitem", { name: "Back" }).at(0) as HTMLElement;
     fireEvent.change(within(row).getByLabelText("Action"), { target: { value: "openProject" } });
     const selects = Array.from(row.querySelectorAll("select"));
-    expect(selects.length).toBe(2);
+    expect(selects.length).toBe(4);
     for (const select of selects) {
       // No browser chevron; text inset 12 pt (pl-3); 32 pt kept on the right (pr-8) for bb's chevron, its box 9 pt in.
       expect(select.className).toMatch(/(^| )appearance-none( |$)/);

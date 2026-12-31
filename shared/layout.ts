@@ -110,7 +110,11 @@ export type RailAction = z.infer<typeof actionSchema>;
 export type ActionKind = RailAction["kind"];
 export type LeafKind = LeafAction["kind"];
 
-export const buttonSchema = z.object({ id, label, icon, action: actionSchema });
+export const buttonSchema = z.object({
+  id, label, icon, action: actionSchema,
+  holdAction: z.enum(["recentThreads", "sidebar", "none"]).optional(),
+  showStatus: z.boolean().optional(),
+});
 export type RailButton = z.infer<typeof buttonSchema>;
 
 const uniqueIds = (list: readonly { id: string }[]) => new Set(list.map((entry) => entry.id)).size === list.length;

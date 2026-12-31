@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from "react";
+import { blurActiveKeyboardInputBeforeOverlayOpen } from "../components/ui/overlay-trigger";
 
 export function sidebarTrigger() {
   return document.querySelector<HTMLButtonElement>('[data-testid="app-sidebar-trigger-overlay"] [data-sidebar="trigger"]')
@@ -33,7 +34,7 @@ function showSidebar(controller: AbortController) {
   trigger.click();
 }
 
-export function useBackHold(enabled: boolean, delay: number) {
+export function useBackHold(enabled: boolean, delay: number, openMenu?: () => void) {
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const held = useRef(false);
@@ -48,7 +49,7 @@ export function useBackHold(enabled: boolean, delay: number) {
   if (!enabled) return {};
   return {
     title: "Hold to show sidebar",
-    style: { touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" } as const,
+    style: { touchAction: "pan-y", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" } as const,
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0 || !event.isPrimary) return;
@@ -104,9 +105,13 @@ export function useBackHold(enabled: boolean, delay: number) {
     },
     onPointerLeave: cancel,
     onClickCapture(event: React.MouseEvent) {
-      if (held.current && event.detail !== 0) {
+      if ((held.current || openMenu) && event.detail !== 0) {
         event.preventDefault();
         event.stopPropagation();
+        if (!held.current && openMenu) {
+          blurActiveKeyboardInputBeforeOverlayOpen();
+          openMenu();
+        }
       }
       held.current = false;
     },

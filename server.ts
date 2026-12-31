@@ -83,18 +83,18 @@ export default async function plugin(bb: BbPluginApi) {
     popupRows: {
       type: "number",
       label: "Long-hold popup rows",
-      description: "Show 1–20 recent threads at a time when holding More, up to what fits on screen. Hold at either edge to scroll.",
+      description: "Show 1–20 recent threads at a time in the long-press switcher, up to what fits on screen. Hold at either edge to scroll.",
       default: DEFAULT_POPUP_ROWS,
       experimental_schema: popupRows,
     },
     longHoldMs: {
       type: "number",
       label: "Long hold time (ms)",
-      description: "Delay for Back and recent thread menus such as More. Enter 100 to 2000 milliseconds.",
+      description: "Delay for all button long presses. Enter 100 to 2000 milliseconds.",
       default: DEFAULT_HOLD_MS,
       experimental_schema: holdDuration,
     },
-    holdBackSidebar: { type: "boolean", label: "Hold Back to show the sidebar", description: "Hold a Back button to open the sidebar. Tap to go back.", default: false },
+    holdBackSidebar: { type: "boolean", label: "Hold Back to show the sidebar", description: "Use the sidebar instead of recent threads for Back buttons with the default long press.", default: false },
     showTicks: { type: "boolean", label: "Show pace marks on rings", default: true },
 
     [CAMERA_CLEARANCE_SETTING]: {

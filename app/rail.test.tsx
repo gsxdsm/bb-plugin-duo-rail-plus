@@ -742,20 +742,38 @@ it("keeps chat expanded through keyboard resize and restores from the composer",
   };
   try {
     await renderRail();
-    await renderSlot(composer.banners![0], {});
+    const Restore = composer.banners![0].component;
+    await renderSlot({component: () => <div>
+      <div data-testid="arrow-row">
+        <button data-prompt-jump-button="">Up</button>
+        <button aria-label="Scroll to latest event">Down</button>
+      </div>
+      <div data-app-composer="" data-testid="composer"><Restore /></div>
+    </div>}, {});
+    const shell = screen.getByTestId("composer");
+    shell.getBoundingClientRect = () => new DOMRect(16, window.innerHeight - 274, 429, 274);
+    document.querySelector<HTMLElement>(".bb-duo-cap")!.getBoundingClientRect = () => new DOMRect(377, 45, 84, 195);
     expect(screen.queryByRole("button", {name:"Restore side rail"})).toBeNull();
     fireEvent.click(screen.getByRole("button", {name:"Expand"}));
     input.focus();
     styles.remove();
     await resize(360);
+    expect(document.documentElement.style.getPropertyValue("--bb-duo-camera-height")).toBe("86px");
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
     expect(screen.queryByTestId("duo-rail")).toBeNull();
     const restore = screen.getByRole("button", {name:"Restore side rail"});
+    expect(restore.parentElement).toBe(screen.getByTestId("arrow-row"));
+    expect(getComputedStyle(restore).marginTop).toBe("-42px");
     expect(restore.hasAttribute("data-duo-restore-visible")).toBe(true);
+    await verifySwitcherHold(restore);
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
     document.head.append(styles);
     await resize(678);
+    expect(document.documentElement.style.getPropertyValue("--bb-duo-camera-height")).toBe("240px");
+    await act(async () => { screen.getByTestId("arrow-row").remove(); });
+    expect(shell.contains(screen.getByRole("button", {name:"Restore side rail"}))).toBe(true);
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
-    fireEvent.click(restore);
+    fireEvent.click(screen.getByRole("button", {name:"Restore side rail"}));
     expect(screen.getByRole("button", {name:"Expand"})).toBeTruthy();
   } finally {
     controller.abort();
@@ -766,15 +784,24 @@ it("keeps chat expanded through keyboard resize and restores from the composer",
   }
 });
 
-it("keeps Restore on the left rail after native expansion removes its inset", async () => {
+it.each([false,true])("keeps Restore and its picker reachable after native expansion (unfolded dock %s)", async dock => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
-  const verticalBar = {edge:"leading", behavior:"automatic"};
-  vi.stubGlobal("innerWidth", 461);
+  const verticalBar = {edge:dock ? "trailing" : "leading", behavior:"automatic"};
+  vi.stubGlobal("innerWidth", dock ? 951 : 461);
+  const sidebar = document.createElement("div");
+  const settings = sidebar.appendChild(document.createElement("button"));
+  if (dock) {
+    sidebar.dataset.sidebar = "sidebar";
+    settings.setAttribute("aria-label","Settings");
+    settings.getBoundingClientRect = () => new DOMRect(6,400,36,36);
+    document.body.append(sidebar);
+    Object.defineProperty(document,"elementFromPoint",{configurable:true,value:()=>settings});
+  }
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("bb", {native:{railExpansion:true, request:vi.fn(async () => null), windowLayout:{verticalBar, occlusions:[]}}});
   const styles = document.createElement("style");
-  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-left: 82px !important }';
+  styles.textContent = `div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-${dock ? "right":"left"}: 82px !important }`;
   document.head.append(styles);
   const controller = new AbortController();
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
@@ -788,8 +815,20 @@ it("keeps Restore on the left rail after native expansion removes its inset", as
       fireEvent.resize(window);
       await new Promise(resolve => requestAnimationFrame(resolve));
     });
-    expect(screen.getByRole("button", {name:"Restore side rail"}).style.left).toBe("38px");
+    const restore = screen.getByRole("button", {name:"Restore side rail"});
+    const left = parseFloat(restore.parentElement!.style.left);
+    if (dock) {
+      expect(left).toBeLessThan(24);
+      restore.getBoundingClientRect = () => new DOMRect(left,350,36,36);
+      await verifySwitcherHold(restore, () => {
+        const popup = screen.getByRole("listbox");
+        expect(popup.style.width).toBe("332px");
+        expect(parseFloat(popup.style.left)).toBeGreaterThan(left + 36);
+      });
+    } else expect(left).toBe(38);
   } finally {
+    sidebar.remove();
+    if (dock) Reflect.deleteProperty(document,"elementFromPoint");
     controller.abort();
     act(() => { dispose?.(); });
     styles.remove();
@@ -831,8 +870,9 @@ it.each(["left", "right"] as const)("places Restore at the bottom right of the %
     fireEvent.click(button("Expand"));
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe(side);
     const restore = button("Restore side rail");
-    expect(parseFloat(restore.style.left) + 36).toBe((side === "right" ? window.innerWidth : 84) - 8);
-    expect(parseFloat(restore.style.top) + 36).toBe(window.innerHeight - 34 - 8);
+    await verifySwitcherHold(restore);
+    expect(parseFloat(restore.parentElement!.style.left) + 36).toBe((side === "right" ? window.innerWidth : 84) - 8);
+    expect(parseFloat(restore.parentElement!.style.top) + 36).toBe(window.innerHeight - 34 - 8);
     expect(getComputedStyle(button("Restore side rail")).boxShadow).toBe("none");
     fireEvent.click(button("Restore side rail"));
     expect(button("Expand")).toBeTruthy();
@@ -886,6 +926,14 @@ it("shows whole targets when the keyboard leaves less than four tap targets", as
   const rail = screen.getByTestId("duo-rail");
   expect(rail.style.overflowY).toBe("auto");
   expect(rail.style.maxHeight).toBe("132px");
+  Object.defineProperties(rail, {scrollHeight:{value:176},clientHeight:{value:132}});
+  const expand = screen.getByRole("button", { name: "Expand" });
+  const pointer = {button:0,isPrimary:true,pointerId:7,pointerType:"touch"};
+  fireEvent.pointerDown(expand,{...pointer,clientY:100});
+  fireEvent.pointerMove(expand,{...pointer,clientY:60});
+  expect(rail.scrollTop).toBe(40);
+  fireEvent.pointerUp(expand,pointer);
+  expect(rail.style.scrollSnapType).toBe("y mandatory");
   expect(screen.getByRole("button", { name: "More" }).style.flexShrink).toBe("0");
 });
 
@@ -916,6 +964,35 @@ it.each(["right", "left"] as const)("keeps the track and thumb on the left edge 
     expect(marker.style.left).toBe("4px");
     expect(marker.style.visibility).toBe("visible");
   }
+});
+
+async function verifySwitcherHold(button: HTMLElement, check?: () => void) {
+  const pointer = {button:0,isPrimary:true,pointerId:77,pointerType:"touch"};
+  vi.useFakeTimers();
+  try {
+    fireEvent.pointerDown(button,pointer);
+    act(() => vi.advanceTimersByTime(250));
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    check?.();
+    fireEvent.pointerUp(button,pointer);
+    fireEvent.click(button,{detail:1});
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(button.isConnected).toBe(true);
+  } finally { vi.useRealTimers(); }
+}
+
+it("defaults Expand to the switcher and prioritizes needs-you dots with per-button overrides", async () => {
+  const threads = [true,false].map((pending,i) => ({...(PIN_TARGET_THREAD as object),id:"other-"+i,
+    isUnread:true, hasPendingInteraction:pending, isHidden:false, isArchived:false} as typeof PIN_TARGET_THREAD));
+  await renderRail({sidebarThreads:{threads}, stored:layout([
+    {...DEFAULT_BUTTONS[0],holdAction:"none",showStatus:true},
+    {...DEFAULT_BUTTONS[1],showStatus:false}, DEFAULT_BUTTONS[2],
+  ])});
+  const dot = (name:string) => screen.getByRole("button",{name}).querySelector("[data-thread-status]");
+  expect(dot("Back")?.getAttribute("data-thread-status")).toBe("Needs you");
+  expect(dot("New thread")).toBeNull();
+  expect(dot("Expand")?.getAttribute("data-thread-status")).toBe("Needs you");
+  await verifySwitcherHold(screen.getByRole("button",{name:"Expand"}));
 });
 
 it.each([true, false])("selects by holding More and dragging without reopening the menu (compact %s)", async compact => {

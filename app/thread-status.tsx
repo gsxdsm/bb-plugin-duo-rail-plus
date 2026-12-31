@@ -1,6 +1,6 @@
 import type { RecentThread } from "./recent";
 
-const colors = {
+export const colors = {
   "Needs you": "light-dark(#a34b00, #ffb454)",
   Working: "light-dark(#1760ad, #83bfff)",
   Unread: "light-dark(#017453, #63d7aa)",

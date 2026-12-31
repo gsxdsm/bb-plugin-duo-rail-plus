@@ -1,17 +1,39 @@
 import { blurActiveKeyboardInputBeforeOverlayOpen } from "../components/ui/overlay-trigger";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { experimental_useSidebarThreads, useBbContext, useBbNavigate } from "@get-bb/plugin-sdk/app";
+import { experimental_useSidebarThreads, useBbContext, useBbNavigate, useSettings } from "@get-bb/plugin-sdk/app";
 import { usePortalScopeProps } from "../lib/portal-scope";
 import { recentThreads, threadStatus, type RecentThread } from "./recent";
-import { ThreadStatus } from "./thread-status";
+import { colors, ThreadStatus } from "./thread-status";
+import { useBackHold } from "./back-hold";
+import type { RailButton } from "../shared/layout";
+import { DEFAULT_POPUP_ROWS, holdMs, popupRows } from "../shared/plus";
 import type { RailSide } from "../shared/placement";
 
 type Popup = { rows: RecentThread[]; visible: number; top: number; left: number; width: number };
 
-export function useThreadScrub(count: number, side: RailSide, delay: number, openMenu: () => void) {
+export function useButtonHold(button: RailButton | undefined, side: RailSide | "composer", openMenu?: () => void) {
+  const { values } = useSettings();
+  const delay = holdMs(values?.longHoldMs);
+  const action = button?.holdAction ?? (button?.action.kind === "back" && values?.holdBackSidebar === true ? "sidebar" : "recentThreads");
+  const sidebar = useBackHold(action === "sidebar", delay, openMenu);
+  const count = action === "recentThreads" ? popupRows.safeParse(values?.popupRows).data ?? DEFAULT_POPUP_ROWS : 0;
   const { threads } = experimental_useSidebarThreads();
   const { threadId } = useBbContext();
+  const showStatus = button?.showStatus ?? action === "recentThreads";
+  const status = useMemo(() => {
+    if (!showStatus) return null;
+    let unread = false;
+    for (const thread of threads) {
+      if (thread.isHidden || thread.isArchived || thread.id === threadId) continue;
+      if (threadStatus(thread) === "Needs you") return "Needs you";
+      if (thread.isUnread) unread = true;
+    }
+    return unread ? "Unread" : null;
+  }, [threads, threadId, showStatus]);
+  const dot = status && <span aria-hidden="true" data-thread-status={status}
+    style={{position:"absolute", right:"8%", top:"8%", width:8, height:8, borderRadius:"50%",
+      pointerEvents:"none", background:colors[status], boxShadow:"0 0 0 1px var(--background)"}} />;
   const navigate = useBbNavigate();
   const scope = usePortalScopeProps();
   const [popup, setPopup] = useState<Popup | null>(null);
@@ -37,12 +59,15 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
   }
 
   const list = useRef<HTMLDivElement>(null);
-  const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; timer: number;
+    drag?: { rail: HTMLElement; start: number; snap: string } } | null>(null);
   const suppressClick = useRef(false);
 
   function cancel() {
     if (!press.current) return;
     clearTimeout(press.current.timer);
+    const drag = press.current.drag;
+    if (drag) drag.rail.style.scrollSnapType = drag.snap;
     press.current = null;
     suppressClick.current = true;
     setPopup(null);
@@ -86,7 +111,7 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
 
   const handlers = count ? {
     title: "Hold and slide to a recent thread",
-    style: { touchAction: "none", WebkitTouchCallout: "none", userSelect: "none" } as const,
+    style: { touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect:"none", userSelect: "none" } as const,
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (!e.isPrimary || e.button !== 0 || e.ctrlKey) return;
@@ -102,11 +127,23 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
         const height = view?.height ?? window.innerHeight;
         const first = (view?.offsetTop ?? 0) + 8;
         const rows = recentThreads(threads, threadId, threads.length);
-        const visible = Math.min(rows.length, count, Math.max(1, Math.floor((height - 60) / 46)));
-        const width = Math.min(332, (side === "right" ? box.left : window.innerWidth - box.right) - 20);
-        const left = side === "right" ? box.left - width - 10 : box.right + 10;
+        const above = box.top - first - 10;
+        const below = first + height - 26 - box.bottom;
+        const space = side === "composer" ? Math.max(above, below) : height - 16;
+        const visible = Math.min(rows.length, count, Math.max(1, Math.floor((space - 44) / 46)));
+        const available = view?.width || window.innerWidth;
+        // Native expansion can dock Restore on the opposite side of the rail.
+        const origin = view?.offsetLeft ?? 0;
+        const before = box.left - origin;
+        const after = origin + available - box.right;
+        const width = Math.min(332, side === "composer" ? available - 16 :
+          Math.max(0, Math.max(before, after) - 20));
+        const left = side === "composer" ? origin + (available - width) / 2 :
+          before > after ? box.left - width - 10 : box.right + 10;
         const h = 44 + Math.max(1, visible) * 46;
-        setPopup({ rows, visible, width, left, top: Math.max(first, Math.min(box.top - h / 2 + box.height / 2, first + height - h - 16)) });
+        const top = side === "composer" ? (above >= below ? box.top - h - 10 : box.bottom + 10)
+          : box.top - h / 2 + box.height / 2;
+        setPopup({ rows, visible, width, left, top: Math.max(first, Math.min(top, first + height - h - 16)) });
       }, delay);
       press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, timer };
     },
@@ -118,7 +155,19 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
         setHover(target?.index ?? null);
         holdEdge(target?.direction ?? 0);
       }
-      else if (!suppressClick.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) cancel();
+      // Pointer capture keeps a held drag in the picker. A swipe before the
+      // delay belongs to the button column instead, even with touch-action none.
+      else if (p.drag) {
+        p.drag.rail.scrollTop = p.drag.start + p.y - e.clientY;
+      } else if (!suppressClick.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) {
+        const rail = e.currentTarget.closest<HTMLElement>('[data-testid="duo-rail"]');
+        if (!rail || rail.scrollHeight <= rail.clientHeight) return cancel();
+        clearTimeout(p.timer);
+        suppressClick.current = true;
+        p.drag = { rail, start: rail.scrollTop, snap: rail.style.scrollSnapType };
+        rail.style.scrollSnapType = "none";
+        rail.scrollTop = p.drag.start + p.y - e.clientY;
+      }
     },
     onPointerUp(e: PointerEvent<HTMLButtonElement>) {
       if (press.current?.id !== e.pointerId) return;
@@ -132,15 +181,15 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
     onLostPointerCapture: cancel,
     onPointerCancel: cancel,
     onClickCapture(e: React.MouseEvent) {
-      if (e.detail === 0) return;
+      if (e.detail === 0 || (!openMenu && !suppressClick.current)) return;
       e.preventDefault();
       e.stopPropagation();
       if (!suppressClick.current) {
         blurActiveKeyboardInputBeforeOverlayOpen();
-        openMenu();
+        openMenu?.();
       }
     },
-  } : {};
+  } : sidebar;
 
   const picker = popup && createPortal(
     <div {...scope} ref={list} role="listbox" aria-label="Recent threads" className="rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
@@ -157,5 +206,5 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
         <ThreadStatus status={live?.get(row.id) ?? null} selected={index === hover} />
       </div>)}
     </div>, document.body);
-  return { handlers, picker };
+  return { handlers, picker, dot, status };
 }

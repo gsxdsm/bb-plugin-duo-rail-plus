@@ -6,7 +6,9 @@ In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts
 
 Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. **Long-hold popup rows** sets how many threads appear at once (1–20, default 5), limited by screen space. The regular menu keeps its own count. Both lists show **Needs you**, **Working**, or **Unread** next to the thread title. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
 
-Enable **Hold Back to show the sidebar** to open the sidebar with a long press. A quick tap still goes back. **Long hold time (ms)** controls both Back and More. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
+Under **Buttons**, edit any shortcut on either display. Set **Long press** to **Recent threads** (default), **Show sidebar**, or **Off**. Expand and Restore share the same settings. **Hold Back to show the sidebar** changes the default for Back. A quick tap still runs the button’s usual action.
+
+**Thread status dot** defaults to automatic for buttons that open recent threads on hold. Choose **On** or **Off** to override it. Amber means another visible thread needs you and takes priority over green for unread. **Long hold time (ms)** controls all buttons. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
 
@@ -24,4 +26,4 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 Expand is on both displays by default. To add it to a custom layout, open **Buttons**, choose **Add button**, then select **Expand chat** as the action. You can also add **Toggle sidebar**. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
 
-Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** keeps chat expanded while you type. Tap **Restore side rail** above the composer to bring back the rail. On screens without a visible composer, use the floating Restore button. Expand and Restore are temporary until you reload or change the layout.
+Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** keeps chat expanded while you type. Tap **Restore side rail** beside the scroll arrows to bring back the rail. Without an arrow row, Restore appears above the composer or floats if the composer is hidden. Expand and Restore are temporary until you reload or change the layout.
