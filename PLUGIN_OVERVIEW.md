@@ -16,7 +16,7 @@ Install and enable **Weekly Usage** for saved history. Plus falls back to **Usag
 
 In **Usage indicators**, check the providers you want, use the arrows to arrange them from top to bottom, then choose **Save**. Hiding a provider here or in its popup only affects Duo Rail Plus. You can hide reset countdowns and pace marks separately.
 
-Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Change each color with a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
+Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Tap a swatch to pick a color or enter a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
 
 In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Plus estimates the start by counting back one calendar month from the reported reset. It saves monthly readings on this device while the rail is active. Dotted segments mark estimates, including the time before the first reading.
 

@@ -7,6 +7,7 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 
 import { registerExpansion } from "./expansion";
+import { mountPacePickers } from "./app/pace-picker";
 import { ProviderEditor } from "./app/provider-editor";
 import { ButtonsEditor } from "./app/editor";
 import { DuoRail } from "./app/rail";
@@ -16,6 +17,7 @@ import { SidebarPagesDisclosure } from "./app/sidebar-pages-disclosure";
 export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({ id: "rail", component: DuoRail });
   registerExpansion(app);
+  app.contentScripts.register({ id: "pace-pickers", mount: mountPacePickers });
   app.slots.settingsSection({
     id: "buttons",
     title: "Buttons",
