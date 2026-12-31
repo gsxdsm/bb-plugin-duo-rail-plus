@@ -17,14 +17,14 @@ export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
     mode: {
       type: "select",
-      label: "Expand chat into the side rail",
+      label: "Chat layout",
       description:
-        "Add Expand chat under Buttons. Auto expands by default. Manual remembers your choice. Off starts with the rail visible and lets you expand for this session.",
+        "Full width hides the rail. Tap Restore to bring it back. Expand and Restore last until you reload or change this setting. Custom buttons stay in your layout.",
       options: ["auto", "manual", "off"],
       experimental_optionLabels: {
-        auto: "Auto",
-        manual: "Manual toggle only",
-        off: "Off",
+        auto: "Full-width chat",
+        manual: "Rail with Expand button",
+        off: "Rail with my buttons",
       },
       default: "off",
     },

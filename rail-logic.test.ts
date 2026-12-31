@@ -335,7 +335,7 @@ describe("placeRestoreInTopBand", () => {
   it("with the app's top bar guide, sits just left of where the time starts", () => {
     expect(
       placeRestoreInTopBand({ insetTop: 82, viewportWidth: 466, occlusions: [], size: 36, statusStart: 300 }),
-    ).toEqual({ left: 256, top: 23, placement: "band" });
+    ).toEqual({ left: 256, top: 17, placement: "band" });
   });
 
   it("never lands on the time: a camera-only occlusion is widened by the glyph allowance", () => {
@@ -351,13 +351,13 @@ describe("placeRestoreInTopBand", () => {
   it("uses the left end when the status start is unknown", () => {
     expect(
       placeRestoreInTopBand({ insetTop: 82, viewportWidth: 466, occlusions: [], size: 36, statusStart: null }),
-    ).toEqual({ left: 12, top: 23, placement: "band" });
+    ).toEqual({ left: 12, top: 17, placement: "band" });
   });
 
   it("uses the left end when there is no room beside the time", () => {
     expect(
       placeRestoreInTopBand({ insetTop: 82, viewportWidth: 466, occlusions: [], size: 36, statusStart: 30 }),
-    ).toEqual({ left: 12, top: 23, placement: "band" });
+    ).toEqual({ left: 12, top: 17, placement: "band" });
   });
 });
 
@@ -386,7 +386,7 @@ describe("Restore stays reachable on every native-expanded layout", () => {
     // so the band cannot hold the button without covering bb's header row.
     expect(
       placeRestoreInTopBand({ insetTop: 24, viewportWidth: 900, occlusions: [], size: 36, chromeRowHeight: 48 }),
-    ).toEqual({ left: 852, top: 80, placement: "below-header" });
+    ).toEqual({ left: 852, top: 74, placement: "below-header" });
   });
 
   it("unfolded with no top inset at all still clears the header row", () => {
@@ -399,7 +399,7 @@ describe("Restore stays reachable on every native-expanded layout", () => {
     const blocker = { x: 800, y: 60, width: 100, height: 60 };
     expect(
       placeRestoreInTopBand({ insetTop: 24, viewportWidth: 900, occlusions: [blocker], size: 36, chromeRowHeight: 48 }),
-    ).toEqual({ left: 12, top: 80, placement: "below-header" });
+    ).toEqual({ left: 12, top: 74, placement: "below-header" });
   });
 
   it("keeps a rail side after reload when only the persisted side is known", () => {

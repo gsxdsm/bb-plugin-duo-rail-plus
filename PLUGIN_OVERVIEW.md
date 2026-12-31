@@ -24,4 +24,4 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 Under **Buttons**, add **Expand chat** or **Toggle sidebar** to either display or a menu. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
 
-Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.
+Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** hides the rail until you tap **Restore side rail**. Expand and Restore are temporary until you reload or change the layout.
