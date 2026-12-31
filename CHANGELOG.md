@@ -1,3 +1,8 @@
+# Duo Rail Plus 1.3.1
+
+- Show the rail scrollbar only while the thread scrolls.
+- Keep Expand beside the scroll arrows while typing with the keyboard open.
+
 # Duo Rail Plus 1.3.0
 
 - Choose a long-press action and thread status dot for each button. Hold Expand or Restore to switch threads.
