@@ -1,6 +1,6 @@
 // The scroll lane: the strip from the top of the screen down to just above the buttons, turned into a place
 // to scroll from. A finger dragged there scrolls the thread, with momentum on release, so the thumb can rest
-// on the strip and not on the messages. A faint line marks the lane; while the thread moves, a marker on it
+// on the strip and not on the messages. While the thread moves, a faint track and a marker on it
 // shows where you are. A double tap jumps to the end (the newest message). Off unless the owner turns it on
 // (SCROLL_LANE_SETTING).
 //
@@ -31,7 +31,7 @@ export const VELOCITY_WINDOW = 100;
 export const STALE_MS = 50;
 export const DOUBLE_TAP_MS = 300;
 const TAP_SLOP = 8;
-const THUMB_FADE_MS = 700;
+const THUMB_FADE_MS = 160;
 
 export interface Sample {
   t: number;
@@ -136,6 +136,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
   };
   const lane = useRef<HTMLDivElement | null>(null);
   const thumb = useRef<HTMLDivElement | null>(null);
+  const trackLine = useRef<HTMLDivElement | null>(null);
   const drag = useRef<Drag | null>(null);
   const momentum = useRef<number | null>(null);
   const fade = useRef<number | null>(null);
@@ -150,7 +151,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
   const showThumb = (scroller: HTMLElement) => {
     const element = thumb.current;
     const host = lane.current;
-    if (element === null || host === null) return;
+    if (!element || !host || !trackLine.current) return;
     const track = host.clientHeight;
     const ratio = scroller.scrollHeight > 0 ? scroller.clientHeight / scroller.scrollHeight : 1;
     const size = Math.max(24, Math.min(track, track * ratio));
@@ -159,16 +160,26 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
     element.style.height = `${size}px`;
     element.style.transform = `translateY(${position}px)`;
     element.style.opacity = "1";
+    trackLine.current.style.opacity = "0.25";
     if (fade.current !== null) clearTimeout(fade.current);
     fade.current = window.setTimeout(() => {
       if (thumb.current) thumb.current.style.opacity = "0";
+      if (trackLine.current) trackLine.current.style.opacity = "0";
     }, THUMB_FADE_MS);
   };
 
-  const scrollBy = (scroller: HTMLElement, dy: number) => {
-    scrollStep(scroller, dy);
-    showThumb(scroller);
-  };
+  // Listen to actual viewport movement so direct swipes and momentum work
+  // too, without flashing on taps or wheel input at the end of the thread.
+  useEffect(() => {
+    if (covered || marker.visibility === "hidden") return;
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.matches("[data-page-scroll-viewport]") &&
+          target.scrollHeight > target.clientHeight && target === pageScroller()) showThumb(target);
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, [covered, marker.visibility]);
 
   useEffect(
     () => () => {
@@ -193,7 +204,6 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
     const scroller = scrollTarget(lane.current, side, width, event.clientY);
     drag.current = { pointerId: event.pointerId, scroller, startY: event.clientY, lastY: event.clientY, moved: false, samples: [{ t: event.timeStamp, y: event.clientY }] };
     lane.current.setPointerCapture?.(event.pointerId);
-    if (scroller) showThumb(scroller);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -205,7 +215,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
     current.samples.push({ t: event.timeStamp, y: event.clientY });
     while (current.samples.length > 2 && event.timeStamp - (current.samples[0]?.t ?? 0) > VELOCITY_WINDOW) current.samples.shift();
     // The thread follows the finger, as it does under it: finger up, content up.
-    if (current.scroller && dy !== 0) scrollBy(current.scroller, -dy);
+    if (current.scroller && dy !== 0) scrollStep(current.scroller, -dy);
   };
 
   const endContact = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -219,7 +229,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
     const scroller = current.scroller;
     if (scroller === null || end === "cancel") return;
     if (tap.jump) {
-      scrollBy(scroller, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+      scrollStep(scroller, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
       return;
     }
     if (end !== "drag") return;
@@ -230,7 +240,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
       const elapsed = Math.min(64, now - previous);
       previous = now;
       const before = scroller.scrollTop;
-      scrollBy(scroller, speed * elapsed);
+      scrollStep(scroller, speed * elapsed);
       speed *= Math.pow(FRICTION, elapsed / 16.67);
       // Stops when slow, or at either end.
       if (Math.abs(speed) < MIN_SPEED || scroller.scrollTop === before) {
@@ -245,7 +255,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
   const onWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
     if (lane.current === null) return;
     const scroller = scrollTarget(lane.current, side, width, event.clientY);
-    if (scroller) scrollBy(scroller, event.deltaY);
+    if (scroller) scrollStep(scroller, event.deltaY);
   };
 
   const style: CSSProperties = {
@@ -278,6 +288,7 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
     >
       {/* The track and moving thumb share a centerline. */}
       <div
+        ref={trackLine}
         data-testid="duo-rail-scroll-track"
         style={{
           position: "absolute",
@@ -289,7 +300,8 @@ export function ScrollLane({ side, width, geometry, covered, gutter }: { side: R
           borderRadius: 1,
           background: "currentColor",
           color: "var(--muted-foreground, #888)",
-          opacity: 0.25,
+          opacity: 0,
+          transition: "opacity 200ms ease-out",
           pointerEvents: "none",
         }}
       />

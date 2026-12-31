@@ -98,8 +98,8 @@ Deleting a thread is left out on purpose: Archive can be undone, and Delete cann
 Off unless you turn on **Scroll from the strip** in the settings. Then the strip, from the top of the screen
 down to just above the top button, is a scroll lane: drag a finger there and the thread moves with it, as
 it does under your finger, and keeps going for a moment after a flick. Stop and hold before lifting and it
-stays where you stopped. A double tap in the lane jumps to the newest message. A faint line down the
-middle marks the lane, and while the thread moves a marker on it shows where you are.
+stays where you stopped. A double tap in the lane jumps to the newest message. The track and position
+marker appear while the thread scrolls and fade together when it stops.
 
 The lane runs behind the clock and the status icons too, since a bigger target is easier to find without
 looking; the camera gap limits only the buttons. A touch on the Dynamic Island itself goes to the system.

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DOUBLE_TAP_MS, nextTap, releaseSpeed, ScrollLane, scrollTarget, STALE_MS, type Sample } from "./scroll-lane";
 
@@ -158,9 +158,24 @@ describe("ScrollLane", () => {
     fireEvent.pointerUp(element, { pointerId, clientY: y });
   };
 
-  it("is marked by a faint line", () => {
-    setup();
-    expect(screen.getByTestId("duo-rail-scroll-track")).toBeTruthy();
+  it("shows both markers only during thread scrolling and resets the fade on movement", () => {
+    const {timeline, laneElement} = setup();
+    const opacity = () => ["track","thumb"].map(part => screen.getByTestId("duo-rail-scroll-" + part).style.opacity);
+    vi.useFakeTimers();
+    try {
+      expect(opacity()).toEqual(["0","0"]);
+      tap(laneElement, 1);
+      fireEvent.scroll(laneElement);
+      expect(opacity()).toEqual(["0","0"]);
+      fireEvent.scroll(timeline);
+      expect(opacity()).toEqual(["0.25","1"]);
+      vi.advanceTimersByTime(120);
+      fireEvent.scroll(timeline);
+      vi.advanceTimersByTime(120);
+      expect(opacity()).toEqual(["0.25","1"]);
+      vi.advanceTimersByTime(100);
+      expect(opacity()).toEqual(["0","0"]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("scrolls the thread with the finger and announces each step as a wheel", () => {
