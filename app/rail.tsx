@@ -393,6 +393,10 @@ export function DuoRail() {
   const width = side ? viewport.insets[side] : 0;
   const shift = options.show ? railShift(width, Math.max(options.ringSize, placement?.buttonSize ?? 0)) : 0;
   const inset = width / 2 + shift;
+  // Keep the scroll indicator in the outside gutter, away from the gauge and rings.
+  const gutter = options.show && !viewport.keyboardUp
+    ? inset - Math.max(44, options.ringSize) / 2
+    : undefined;
   const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
     viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,
     safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: width,
@@ -422,7 +426,7 @@ export function DuoRail() {
           {showDebug && <DebugReadout probe={probe} display={display} gap={placement.cameraGap} />}
         </nav>
       )}
-      {placement !== null && lane !== null && <ScrollLane side={placement.side} width={placement.width} geometry={lane} covered={covered} />}
+      {placement !== null && lane !== null && <ScrollLane side={placement.side} width={placement.width} geometry={lane} covered={covered} gutter={gutter} />}
     </>
   );
 }

@@ -52,6 +52,7 @@ import {
   viewportWithoutFocusZoom,
 } from "./rail-logic";
 import { usageRailCss } from "./usage-rings";
+import { railShift } from "./shared/plus";
 
 type Mode = "auto" | "manual" | "off";
 
@@ -972,7 +973,9 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     }
     clearLeftSlot();
     const rail = parseFloat(s.railSide === "right" ? probeStyle.paddingRight : probeStyle.paddingLeft) || 0;
-    const center = s.railSide === "right" ? window.innerWidth - rail / 2 : rail / 2;
+    // The status gauge sits inward of the safe-area midpoint on either edge.
+    const inset = rail / 2 + railShift(rail, TOGGLE_SIZE);
+    const center = s.railSide === "right" ? window.innerWidth - inset : inset;
     toggle.style.left = `${Math.max(4, Math.min(center - TOGGLE_SIZE / 2, window.innerWidth - TOGGLE_SIZE - 4))}px`;
     toggle.style.top = `${Math.max(parseFloat(probeStyle.paddingTop) || 0, railBlockHeight(s)) + 4}px`;
   };

@@ -714,13 +714,14 @@ it("adds Expand to the saved layout in button mode only when missing", async () 
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
-it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore available", async () => {
+it.each(["left", "right"] as const)("uses ordinary rail buttons and aligns Restore with Wi-Fi on the %s", async side => {
+  viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("bb", {native:{windowLayout:{
-    verticalBar:{edge:"trailing", behavior:"automatic"},
-    occlusions:[{x:window.innerWidth - 70, y:10, width:48, height:230}],
+    verticalBar:{edge:side === "right" ? "trailing" : "leading", behavior:"automatic"},
+    occlusions:[{x:side === "right" ? window.innerWidth - 70 : 22, y:10, width:48, height:230}],
   }}});
   const controller = new AbortController();
   const trigger = document.createElement("button");
@@ -728,7 +729,7 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
   trigger.onclick = () => trigger.toggleAttribute("aria-expanded");
   document.body.append(trigger);
   const styles = document.createElement("style");
-  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  styles.textContent = `div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-${side}: 84px !important }`;
   document.head.append(styles);
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   try {
@@ -745,7 +746,10 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
     fireEvent.click(button("Sidebar"));
     expect(trigger.hasAttribute("aria-expanded")).toBe(false);
     fireEvent.click(button("Expand"));
-    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe(side);
+    const restore = button("Restore side rail");
+    const center = parseFloat(restore.style.left) + parseFloat(getComputedStyle(restore).width) / 2;
+    expect(center).toBe(side === "right" ? window.innerWidth - 48 : 48);
     expect(button("Restore side rail").style.top).toBe("244px");
     expect(getComputedStyle(button("Restore side rail")).boxShadow).toBe("none");
     fireEvent.click(button("Restore side rail"));
@@ -755,7 +759,7 @@ it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore availabl
     // A prior Restore must not block an explicit switch to full width.
     const bridge = app.appOverlays.find(o => o.id === "duo-rail-settings")!;
     await renderSlot(bridge, {}, {settings:{mode:"auto"}});
-    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe(side);
     await renderSlot(bridge, {}, {settings:{mode:"manual"}});
     expect(button("Expand")).toBeTruthy();
     await renderSlot(bridge, {}, {settings:{mode:"off"}});
@@ -806,6 +810,14 @@ it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", 
   const style = screen.getByTestId("duo-rail").style;
   expect(style.boxSizing).toBe("border-box");
   expect(style[side === "right" ? "paddingRight" : "paddingLeft"]).toBe("12px");
+});
+
+it.each(["right", "left"] as const)("keeps the %s scroll track and thumb outside the ring stack", async side => {
+  viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
+  await renderRail({ settings: { scrollLane:true, foldedUsage:"above" } });
+  for (const part of ["track", "thumb"]) {
+    expect(screen.getByTestId("duo-rail-scroll-" + part).style[side]).toBe("10px");
+  }
 });
 
 it.each([true, false])("selects by holding More and dragging without reopening the menu (compact %s)", async compact => {

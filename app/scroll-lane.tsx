@@ -127,7 +127,13 @@ interface Drag {
   samples: Sample[];
 }
 
-export function ScrollLane({ side, width, geometry, covered }: { side: RailSide; width: number; geometry: LaneGeometry; covered: boolean }) {
+export function ScrollLane({ side, width, geometry, covered, gutter }: { side: RailSide; width: number; geometry: LaneGeometry; covered: boolean; gutter?: number }) {
+  // The ring stack sits above the lane. Keep the spare area draggable even
+  // when the gutter is too narrow to draw the four-point thumb safely.
+  const marker: CSSProperties = gutter === undefined ? { left: "50%" } : {
+    [side]: Math.min(10, gutter / 2),
+    visibility: gutter < 8 ? "hidden" : "visible",
+  };
   const lane = useRef<HTMLDivElement | null>(null);
   const thumb = useRef<HTMLDivElement | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -270,16 +276,16 @@ export function ScrollLane({ side, width, geometry, covered }: { side: RailSide;
       onPointerCancel={(event) => endContact(event, true)}
       onWheel={onWheel}
     >
-      {/* The lane's mark: a faint line down its middle, so the finger knows where to go. */}
+      {/* The track and moving thumb share a centerline. */}
       <div
         data-testid="duo-rail-scroll-track"
         style={{
           position: "absolute",
           top: 12,
           bottom: 12,
-          left: "50%",
+          ...marker,
           width: 2,
-          marginLeft: -1,
+          marginInline: -1,
           borderRadius: 1,
           background: "currentColor",
           color: "var(--muted-foreground, #888)",
@@ -289,12 +295,13 @@ export function ScrollLane({ side, width, geometry, covered }: { side: RailSide;
       />
       <div
         ref={thumb}
+        data-testid="duo-rail-scroll-thumb"
         style={{
           position: "absolute",
           top: 0,
-          left: "50%",
+          ...marker,
           width: 4,
-          marginLeft: -2,
+          marginInline: -2,
           borderRadius: 2,
           background: "currentColor",
           color: "var(--muted-foreground, #888)",
