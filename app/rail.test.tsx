@@ -757,6 +757,9 @@ it.each([false,true])("keeps chat expanded through keyboard resize and restores 
     const railExpand = screen.getByRole("button", {name:"Expand"});
     if (always) {
       expect(shortcut?.parentElement).toBe(screen.getByTestId("arrow-row"));
+      input.focus();
+      await resize(374);
+      expect(screen.getByRole("button", {name:"Expand chat"})).toBe(shortcut);
       await verifySwitcherHold(shortcut!);
     } else expect(shortcut).toBeNull();
     fireEvent.click(shortcut ?? railExpand);

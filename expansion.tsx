@@ -955,11 +955,11 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       expansionWanted: wantsExpansion(current),
     });
     // Keyboard resizing can make a portrait window landscape-shaped or
-    // temporarily remove its safe-area inset. Keep the expanded side until
-    // the input blurs, without carrying it across a rotation or fold.
+    // temporarily remove its safe-area inset. Both Expand and Restore need
+    // the last measured side while typing, unless a rotation or fold changes width.
     const active = document.activeElement as HTMLElement | null;
     const editing = active?.isContentEditable || active?.matches("textarea, input, [contenteditable=true]");
-    const keepSide = editing && Math.abs(window.innerWidth - lastRailWidth) <= 1 && wantsExpansion(current);
+    const keepSide = editing && Math.abs(window.innerWidth - lastRailWidth) <= 1;
     const railSide = resolved ?? (keepSide ? current.railSide : null);
     if (resolved) lastRailWidth = window.innerWidth;
     setState({
