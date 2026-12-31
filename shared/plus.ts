@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { Display } from "./layout";
 
 export const DEFAULT_HOLD_MS = 250;
+export const DEFAULT_POPUP_ROWS = 5;
+export const popupRows = z.number().int().min(1).max(20);
 export const holdDuration = z.number().int().min(100).max(2000);
 export function holdMs(value: unknown) {
   return holdDuration.safeParse(value).data ?? DEFAULT_HOLD_MS;

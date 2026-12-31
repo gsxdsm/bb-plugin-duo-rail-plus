@@ -1,9 +1,10 @@
 import { blurActiveKeyboardInputBeforeOverlayOpen } from "../components/ui/overlay-trigger";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { experimental_useSidebarThreads, useBbContext, useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { usePortalScopeProps } from "../lib/portal-scope";
-import { recentThreads, type RecentThread } from "./recent";
+import { recentThreads, threadStatus, type RecentThread } from "./recent";
+import { ThreadStatus } from "./thread-status";
 import type { RailSide } from "../shared/placement";
 
 type Popup = { rows: RecentThread[]; visible: number; top: number; left: number; width: number };
@@ -19,6 +20,10 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
   const edgeTimer = useRef<number | undefined>(undefined);
   const edge = useRef(0);
   const visibleRows = popup?.rows.slice(offset, offset + popup.visible) ?? [];
+  // Keep row positions stable under the finger while statuses update.
+  const live = useMemo(() => popup && new Map<string, RecentThread["status"]>(
+    threads.map(thread => [thread.id, threadStatus(thread)]),
+  ), [popup, threads]);
 
   function holdEdge(direction: number) {
     if (edge.current === direction) return;
@@ -148,7 +153,8 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
       {popup.rows.length === 0 && <div className="px-2 text-sm">No other threads</div>}
       {visibleRows.map((row, index) => <div key={row.id} role="option" aria-selected={index === hover} data-thread-id={row.id}
         className="flex items-center gap-2 rounded-lg px-2 text-sm" style={{height:46, background:index === hover ? "var(--primary)" : undefined, color:index === hover ? "var(--primary-foreground)" : undefined}}>
-        <span className="truncate">{row.title}</span>{row.needsAttention && <span className="ml-auto">●</span>}
+        <span className="min-w-0 flex-1 truncate">{row.title}</span>
+        <ThreadStatus status={live?.get(row.id) ?? null} selected={index === hover} />
       </div>)}
     </div>, document.body);
   return { handlers, picker };
