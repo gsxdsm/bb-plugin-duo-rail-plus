@@ -719,6 +719,53 @@ it("adds Expand to the saved layout in button mode only when missing", async () 
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
+it("keeps chat expanded through keyboard resize and restores from the composer", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  const composer = app.composerCustomizations.find(c => c.id === "duo-rail-restore")!;
+  expect(composer.scopes).toEqual(["thread", "new-thread"]);
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("innerHeight", 678);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  const input = document.body.appendChild(document.createElement("textarea"));
+  const resize = async (height:number) => {
+    vi.stubGlobal("innerHeight",height);
+    await act(async () => {
+      fireEvent.resize(window);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    });
+  };
+  try {
+    await renderRail();
+    await renderSlot(composer.banners![0], {});
+    expect(screen.queryByRole("button", {name:"Restore side rail"})).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name:"Expand"}));
+    input.focus();
+    styles.remove();
+    await resize(360);
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    expect(screen.queryByTestId("duo-rail")).toBeNull();
+    const restore = screen.getByRole("button", {name:"Restore side rail"});
+    expect(restore.hasAttribute("data-duo-restore-visible")).toBe(true);
+    document.head.append(styles);
+    await resize(678);
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    fireEvent.click(restore);
+    expect(screen.getByRole("button", {name:"Expand"})).toBeTruthy();
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    input.remove();
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("keeps Restore on the left rail after native expansion removes its inset", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;

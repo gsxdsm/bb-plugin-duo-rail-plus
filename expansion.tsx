@@ -24,7 +24,8 @@
 // bar off (status bar to the top, rail inset removed) or back on, and the CSS
 // expansion is not used. The plugin keeps the rail side while the inset is
 // gone and restores native on unload.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Icon } from "./components/ui/icon";
 import {
   definePluginApp,
   useSettings,
@@ -358,6 +359,8 @@ ${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-
   touch-action: manipulation;
 }
 .bb-duo-toggle[hidden] { display: none !important; }
+/* Retain the dock's geometry for the usage rings, but only expose one control. */
+body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointer-events: none; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
 body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-cap, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
@@ -928,6 +931,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     measureUsageRail();
   };
 
+  let lastRailWidth = window.innerWidth;
   const sync = () => {
     const reported = readWindowLayout();
     const current = getState();
@@ -944,7 +948,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     const nativeExpanded =
       nativeSupported && windowLayout?.behavior === "disabled";
     if (windowLayout !== null) controller?.observe(windowLayout.behavior === "disabled");
-    const railSide = resolveRailSide({
+    const resolved = resolveRailSide({
       detected,
       layout: windowLayout,
       nativeSupported,
@@ -952,6 +956,14 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       unfolded: isUnfoldedWindow(window, windowLayout),
       expansionWanted: wantsExpansion(current),
     });
+    // Keyboard resizing can make a portrait window landscape-shaped or
+    // temporarily remove its safe-area inset. Keep the expanded side until
+    // the input blurs, without carrying it across a rotation or fold.
+    const active = document.activeElement as HTMLElement | null;
+    const editing = active?.isContentEditable || active?.matches("textarea, input, [contenteditable=true]");
+    const keepSide = editing && Math.abs(window.innerWidth - lastRailWidth) <= 1 && wantsExpansion(current);
+    const railSide = resolved ?? (keepSide ? current.railSide : null);
+    if (resolved) lastRailWidth = window.innerWidth;
     setState({
       windowLayout,
       railSide,
@@ -976,6 +988,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   const unsubscribe = subscribe(apply);
   window.addEventListener("resize", measure, { signal });
   window.addEventListener("orientationchange", measure, { signal });
+  document.addEventListener("focusout", measure, { signal });
   window.visualViewport?.addEventListener("resize", measure, { signal });
   window.visualViewport?.addEventListener("scroll", measure, { signal });
 
@@ -1116,6 +1129,34 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
 // ---------------------------------------------------------------------------
 // React pieces.
 
+function ComposerRestore() {
+  const current = useSyncExternalStore(subscribe, getState);
+  const expanded = expandedSide(current) !== null;
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const element = button.current;
+    if (!element) return;
+    element.toggleAttribute("data-duo-restore-visible", true);
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      element.toggleAttribute("data-duo-restore-visible", entry.isIntersecting);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded]);
+  if (!expanded) return null;
+  return (
+    <div className="flex justify-end">
+      <button ref={button} type="button" aria-label="Restore side rail" title="Restore side rail"
+        className="flex size-11 items-center justify-center rounded-full text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]"
+        onPointerDown={event => event.preventDefault()}
+        onClick={() => setState({override:false})}>
+        <Icon name="Minimize2" />
+      </button>
+    </div>
+  );
+}
+
 /** Feeds plugin settings into the store; renders nothing. */
 function SettingsBridge() {
   const { values, isLoading } = useSettings();
@@ -1155,6 +1196,11 @@ function mountFocusZoomGuard() {
 }
 
 export function registerExpansion(app: Parameters<typeof definePluginApp>[0] extends (a: infer A) => unknown ? A : never) {
+  app.composer.customize({
+    id: "duo-rail-restore",
+    scopes: ["thread", "new-thread"],
+    banners: [{ id: "restore", chrome: "bare", component: ComposerRestore }],
+  });
   app.contentScripts.register({
     id: "duo-rail-layout",
     mount: mountLayout,
