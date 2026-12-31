@@ -28,11 +28,17 @@ export default async function plugin(bb: BbPluginApi) {
       },
       default: "off",
     },
+    showExpandByArrows: {
+      type: "boolean",
+      label: "Always show Expand beside scroll arrows",
+      description: "Add Expand beside the chat scroll arrows while the rail is visible. Restore still appears there in full-width chat.",
+      default: false,
+    },
     cameraAreaHeight: {
       type: "number",
       label: "Camera and status bar area height (pt)",
       description:
-        "Height of the camera and status bar area above Restore when chat is expanded. Used when the app cannot measure it.",
+        "Keeps the floating Restore button clear of the camera on short screens when the app cannot measure it.",
       experimental_schema: z.number().int().min(0).max(400),
       default: 240,
     },

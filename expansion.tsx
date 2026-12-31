@@ -14,7 +14,7 @@
 // The bb iOS app reports the window layout on window.bb.native.windowLayout:
 // the vertical bar's edge and behavior, and the system occlusions (camera,
 // status bar) in window points. With it, the rail comes from the vertical bar
-// itself and the cap covers exactly the occluded block at the top of the rail.
+// itself and the camera clearance comes from the occluded block.
 // When the app's "Status bar at top" setting turns the vertical bar off, iOS
 // moves the status bar to the top and removes the rail, so the plugin stands
 // down. Older bb apps fall back to inset detection and cameraAreaHeight.
@@ -91,7 +91,6 @@ const EXTERNAL_OVERLAY = [
 ].join(", ");
 const ATTR_RAIL = "data-bb-duo-rail";
 const ATTR_EXPANDED = "data-bb-duo-rail-expanded";
-const VAR_CAMERA = "--bb-duo-camera-height";
 const VAR_SIDE = "--bb-duo-side-inset";
 /** Unfolded + status bar at the top: bb's thread header moves up into the status row. */
 const ATTR_TOP_ROW = "data-bb-duo-top-row";
@@ -313,7 +312,6 @@ const CSS = `
 }
 ${ANY} {
   --bb-duo-side: var(${VAR_SIDE}, 0px);
-  --bb-duo-camera: var(${VAR_CAMERA}, ${DEFAULT_CAMERA_AREA_HEIGHT}px);
 }
 
 /* Below the camera block, the chat, transcript and composer fill the rail. */
@@ -330,20 +328,6 @@ ${ON("left")} ${cls("left-[max(0.5rem,env(safe-area-inset-left))]")}:not(${cls("
 /* The header row stays beside the camera block, never under it. */
 ${ON("right")} [data-testid="app-page-header-content-row"] { margin-right: env(safe-area-inset-right) !important; }
 ${ON("left")} [data-testid="app-page-header-content-row"] { margin-left: env(safe-area-inset-left) !important; }
-
-/* Opaque cap over the camera and status bar, below the header row, so the
-   transcript scrolls under it instead of colliding with the status icons. */
-.bb-duo-cap {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + var(--bb-app-chrome-row-height, 3rem));
-  height: max(0px, calc(var(--bb-duo-camera) - env(safe-area-inset-top) - var(--bb-app-chrome-row-height, 3rem)));
-  z-index: 30;
-  background: var(--background);
-  pointer-events: none;
-  display: none;
-}
-${ON("right")} .bb-duo-cap { display: block; right: 0; width: env(safe-area-inset-right); }
-${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-left); }
 
 /* Only Restore lives outside the configurable rail. */
 .bb-duo-toggle {
@@ -364,12 +348,15 @@ ${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  /* Sending can briefly unmount the entire composer. Only reveal the dock
+     if its replacement in the arrow row stays gone. Hide immediately. */
+  transition: visibility 0s 400ms;
 }
 .bb-duo-toggle[hidden] { display: none !important; }
 /* Retain the dock's geometry for the usage rings, but only expose one control. */
-body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointer-events: none; }
+body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointer-events: none; transition: none; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
-body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-cap, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
+body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${usageRailCss}
 .bb-duo-toggle:active { background: var(--accent); }
@@ -567,14 +554,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   document.body.appendChild(toggle);
   setState({ restoreButton: toggle });
 
-
-  const cap = document.createElement("div");
-  cap.className = "bb-duo-cap";
-  cap.setAttribute("aria-hidden", "true");
-  cap.setAttribute("data-bb-plugin", "duo-rail-plus");
-  document.body.appendChild(cap);
-
-  /** Centres the toggle in the rail, just below the camera block. */
   const clearHeaderTopRow = (el: HTMLElement) => {
     el.removeAttribute(ATTR_TOP_ROW_HEADER);
     el.style.removeProperty(VAR_ROW_RESERVE);
@@ -863,9 +842,15 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       visual ? visual.offsetTop + visual.height : window.innerHeight);
     const safeBottom = window.innerHeight - (parseFloat(insets.paddingBottom) || 0);
     const gap = 8;
-    const right = s.railSide === "left" ? leftRailWidth || TOGGLE_SIZE + 2 * gap : window.innerWidth;
-    toggle.style.left = `${Math.max(0, right - TOGGLE_SIZE - gap)}px`;
-    toggle.style.top = `${Math.max(0, Math.min(visibleBottom, safeBottom) - TOGGLE_SIZE - gap)}px`;
+    const top = Math.max(0, Math.min(visibleBottom, safeBottom) - TOGGLE_SIZE - gap);
+    const left = s.railSide === "left";
+    const railWidth = parseFloat(left ? insets.paddingLeft : insets.paddingRight) || (left ? leftRailWidth : 0);
+    // On very short windows move only the fallback control clear of the camera.
+    const avoidCamera = !s.nativeExpanded && top < railBlockHeight(s);
+    const x = left ? (avoidCamera ? railWidth + gap : railWidth - TOGGLE_SIZE - gap)
+      : window.innerWidth - TOGGLE_SIZE - gap - (avoidCamera ? railWidth : 0);
+    toggle.style.left = `${Math.max(0, Math.min(window.innerWidth - TOGGLE_SIZE, x))}px`;
+    toggle.style.top = `${top}px`;
   };
 
   const measureUsageRail = () => {
@@ -916,19 +901,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     // fallback for older apps and browsers.
     if (side && !useNative) root.setAttribute(ATTR_EXPANDED, side);
     else root.removeAttribute(ATTR_EXPANDED);
-    // The keyboard can push the entire composer stack under the camera mask.
-    // Only mask the transcript, never banners, controls or the input itself.
-    let maskBottom = railBlockHeight(s);
-    if (side && !useNative) {
-      const rail = cap.getBoundingClientRect();
-      for (const el of Array.from(document.querySelectorAll(COMPOSERS))) {
-        const rect = el.getBoundingClientRect();
-        if (rect.height > 0 && rect.bottom > 0 && rect.right > rail.left && rect.left < rail.right) {
-          maskBottom = Math.min(maskBottom, Math.max(0, rect.top));
-        }
-      }
-    }
-    root.style.setProperty(VAR_CAMERA, `${maskBottom}px`);
     root.style.setProperty(VAR_SIDE, `${s.sideInset}px`);
     const topRow = topRowGeometry(s);
     if (topRow) {
@@ -1033,7 +1005,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   shellObserver.observe(toggle);
   const observed = new Set<Element>();
   const OBSERVE = [
-    COMPOSERS,
     '[data-testid="app-nav-rail"] > :first-child',
     "[data-app-content-shell]",
     'header:has([data-testid="app-page-header-content-row"])',
@@ -1057,8 +1028,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       for (const node of [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)]) {
         if (!(node instanceof Element)) continue;
         if (
-          node.matches("[data-split-pane-id], header, [data-app-composer]") ||
-          node.querySelector("[data-split-pane-id], [data-testid='app-page-header-content-row'], [data-app-composer]")
+          node.matches("[data-split-pane-id], header") ||
+          node.querySelector("[data-split-pane-id], [data-testid='app-page-header-content-row']")
         ) {
           measure();
           return;
@@ -1142,10 +1113,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     style.remove();
     probe.remove();
     toggle.remove();
-    cap.remove();
     root.removeAttribute(ATTR_RAIL);
     root.removeAttribute(ATTR_EXPANDED);
-    root.style.removeProperty(VAR_CAMERA);
     root.style.removeProperty(VAR_SIDE);
     clearTopRow();
     clearPanelsFromStatus(getState(), false);
@@ -1156,37 +1125,40 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
 // ---------------------------------------------------------------------------
 // React pieces.
 
-function useRestoreHold(side: "composer" | "left" | "right") {
+function useExpansionButton(side: "composer" | "left" | "right", expanded: boolean) {
   const display = displayFor(useIsCompactViewport());
   const buttons = useStoredLayout().layout?.[display].buttons;
   const expand = buttons?.find(button => button.action.kind === "expand") ??
     buttons?.find(button => button.action.kind === "menu" && button.action.items.some(item => item.action.kind === "expand"));
   const { handlers, dot, picker, status } = useButtonHold(expand, side);
+  const label = expanded ? "Restore side rail" : "Expand chat";
   return {
     props: {
-      "aria-label": "Restore side rail", "aria-description": status ?? undefined,
-      title: "Restore side rail", ...handlers,
+      "aria-label": label, "aria-description": status ?? undefined,
+      title: label, ...handlers,
       style: {...handlers.style, position:"relative" as const},
       onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
         handlers.onPointerDown?.(event);
         event.preventDefault();
       },
-      onClick: () => setState({override:false}),
+      onClick: expanded ? () => setState({override:false}) : expandChat,
     },
-    content: <><Icon name="Minimize2" />{dot}{picker}</>,
+    content: <><Icon name={expanded ? "Minimize2" : "Maximize2"} />{dot}{picker}</>,
   };
 }
 
 export function DockRestore() {
   const current = useSyncExternalStore(subscribe, getState);
-  const { props, content } = useRestoreHold(current.railSide ?? "right");
+  const { props, content } = useExpansionButton(current.railSide ?? "right", true);
   return <button type="button" {...props}>{content}</button>;
 }
 
 function ComposerRestore() {
-  const { props, content } = useRestoreHold("composer");
   const current = useSyncExternalStore(subscribe, getState);
   const expanded = expandedSide(current) !== null;
+  const { values } = useSettings();
+  const enabled = expanded || (current.railSide !== null && values?.showExpandByArrows === true);
+  const { props, content } = useExpansionButton("composer", expanded);
   const button = useRef<HTMLButtonElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const [row, setRow] = useState<HTMLElement | null>(null);
@@ -1203,19 +1175,21 @@ function ComposerRestore() {
     const observer = new MutationObserver(findRow);
     observer.observe(parent, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [expanded]);
+  }, [enabled]);
   useLayoutEffect(() => {
     const element = button.current;
-    if (!element) return;
+    if (!expanded || !element) return;
     element.toggleAttribute("data-duo-restore-visible", true);
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
       element.toggleAttribute("data-duo-restore-visible", entry.isIntersecting);
     });
-    observer.observe(element);
-    return () => observer.disconnect();
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      element.removeAttribute("data-duo-restore-visible");
+    };
   }, [expanded, row]);
-  if (!expanded) return null;
+  if (!enabled) return null;
   const control = (
     <button ref={button} type="button" {...props}
       className={row ? "bb-duo-row-restore" : "flex size-11 items-center justify-center rounded-full text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]"}
@@ -1225,7 +1199,7 @@ function ComposerRestore() {
   );
   return <>
     <span hidden ref={marker} />
-    {row ? createPortal(control, row) : <div className="flex justify-end">{control}</div>}
+    {row ? createPortal(control, row) : expanded && <div className="flex justify-end">{control}</div>}
   </>;
 }
 

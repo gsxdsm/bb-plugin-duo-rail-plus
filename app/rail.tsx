@@ -343,6 +343,7 @@ function RailItem({ button, size, side }: { button: RailButtonConfig; size: numb
 }
 
 export function DuoRail() {
+  const { threadId } = useBbContext();
   const probe = useRef<HTMLDivElement | null>(null);
   const viewport = useViewport(probe);
   const display = displayFor(useIsCompactViewport());
@@ -399,7 +400,9 @@ export function DuoRail() {
   const inset = width / 2 + shift;
   // Measure from the left edge of the rail, regardless of which side it occupies.
   const centreFromLeft = side === "left" ? inset : width - inset;
-  const gutter = viewport.keyboardUp ? 0 : options.show
+  // Settings and other non-thread pages already draw their own scrollbar.
+  // Keep the drag lane there without adding its second track and thumb.
+  const gutter = viewport.keyboardUp || !threadId ? 0 : options.show
     ? centreFromLeft - Math.max(44, options.ringSize) / 2 : undefined;
   const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
     viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,

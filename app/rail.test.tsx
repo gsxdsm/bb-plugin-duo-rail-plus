@@ -719,7 +719,7 @@ it("adds Expand to the saved layout in button mode only when missing", async () 
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
-it("keeps chat expanded through keyboard resize and restores from the composer", async () => {
+it.each([false,true])("keeps chat expanded through keyboard resize and restores from the composer (always show Expand %s)", async always => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
   const composer = app.composerCustomizations.find(c => c.id === "duo-rail-restore")!;
@@ -749,16 +749,21 @@ it("keeps chat expanded through keyboard resize and restores from the composer",
         <button aria-label="Scroll to latest event">Down</button>
       </div>
       <div data-app-composer="" data-testid="composer"><Restore /></div>
-    </div>}, {});
+    </div>}, {}, {settings:always ? {showExpandByArrows:true} : {}});
     const shell = screen.getByTestId("composer");
     shell.getBoundingClientRect = () => new DOMRect(16, window.innerHeight - 274, 429, 274);
-    document.querySelector<HTMLElement>(".bb-duo-cap")!.getBoundingClientRect = () => new DOMRect(377, 45, 84, 195);
     expect(screen.queryByRole("button", {name:"Restore side rail"})).toBeNull();
-    fireEvent.click(screen.getByRole("button", {name:"Expand"}));
+    const shortcut = screen.queryByRole("button", {name:"Expand chat"});
+    const railExpand = screen.getByRole("button", {name:"Expand"});
+    if (always) {
+      expect(shortcut?.parentElement).toBe(screen.getByTestId("arrow-row"));
+      await verifySwitcherHold(shortcut!);
+    } else expect(shortcut).toBeNull();
+    fireEvent.click(shortcut ?? railExpand);
     input.focus();
     styles.remove();
     await resize(360);
-    expect(document.documentElement.style.getPropertyValue("--bb-duo-camera-height")).toBe("86px");
+    expect(document.querySelector(".bb-duo-cap")).toBeNull();
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
     expect(screen.queryByTestId("duo-rail")).toBeNull();
     const restore = screen.getByRole("button", {name:"Restore side rail"});
@@ -769,12 +774,15 @@ it("keeps chat expanded through keyboard resize and restores from the composer",
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
     document.head.append(styles);
     await resize(678);
-    expect(document.documentElement.style.getPropertyValue("--bb-duo-camera-height")).toBe("240px");
+    expect(document.querySelector(".bb-duo-cap")).toBeNull();
+    const dock = screen.getByTestId("duo-rail-toggle");
+    expect(getComputedStyle(dock).visibility).toBe("hidden");
     await act(async () => { screen.getByTestId("arrow-row").remove(); });
     expect(shell.contains(screen.getByRole("button", {name:"Restore side rail"}))).toBe(true);
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
     fireEvent.click(screen.getByRole("button", {name:"Restore side rail"}));
     expect(screen.getByRole("button", {name:"Expand"})).toBeTruthy();
+    expect(screen.queryByRole("button", {name:"Expand chat"})).toBeNull();
   } finally {
     controller.abort();
     act(() => { dispose?.(); });
@@ -956,9 +964,17 @@ it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", 
   expect(style[side === "right" ? "paddingRight" : "paddingLeft"]).toBe("12px");
 });
 
+it("leaves the Settings scrollbar alone while keeping the drag lane", async () => {
+  await renderRail({context:{threadId:null}, settings:{scrollLane:true}});
+  expect(screen.getByTestId("duo-rail-scroll-lane").style.pointerEvents).toBe("auto");
+  for (const part of ["track","thumb"]) {
+    expect(screen.getByTestId("duo-rail-scroll-" + part).style.visibility).toBe("hidden");
+  }
+});
+
 it.each(["right", "left"] as const)("keeps the track and thumb on the left edge of the %s rail", async side => {
   viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
-  await renderRail({ settings: { scrollLane:true, foldedUsage:"above" } });
+  await renderRail({ context:{threadId:"current"}, settings: { scrollLane:true, foldedUsage:"above" } });
   for (const part of ["track", "thumb"]) {
     const marker = screen.getByTestId("duo-rail-scroll-" + part);
     expect(marker.style.left).toBe("4px");
