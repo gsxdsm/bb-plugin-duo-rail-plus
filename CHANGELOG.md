@@ -1,3 +1,9 @@
+# Duo Rail Plus 1.1.0
+
+- Choose and reorder provider rings in Usage indicators. View monthly OpenCode usage and updated provider logos.
+- Hold Back to open the sidebar or hold More and slide to a recent thread. Both use the configurable 250 ms default.
+- Align shortcuts with usage rings, stabilize the rail during keyboard transitions and prevent text selection when the sidebar opens.
+
 # Duo Rail Plus 1.0.0
 
 Combines Duo Rail 0.5.0 shortcuts with configurable usage rings, weekly pace charts and optional chat expansion.
