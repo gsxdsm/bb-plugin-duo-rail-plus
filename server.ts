@@ -2,7 +2,7 @@
 // plugin's own storage, behind the RPCs the rail and the Buttons editor use (shared/contract.ts). The
 // rail itself is the app overlay in app.tsx, and the editor a settings section there.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { DEFAULT_HOLD_MS, holdDuration, legacyIds } from "./shared/plus";
+import { DEFAULT_HOLD_MS, DEFAULT_POPUP_ROWS, holdDuration, legacyIds, popupRows } from "./shared/plus";
 import { defaults, hexColor } from "./pace-colors";
 import { z } from "zod";
 
@@ -80,6 +80,13 @@ export default async function plugin(bb: BbPluginApi) {
     providerOrder: { type: "string", label: "Provider order (IDs)", description: "Use Usage indicators to reorder visually, or enter comma-separated IDs.", default: "" },
     hiddenRings: { type: "string", label: "Hidden indicators (IDs)", description: "Use Usage indicators to choose providers, or enter comma-separated IDs.", default: "" },
     showCountdown: { type: "boolean", label: "Show reset countdowns", default: true },
+    popupRows: {
+      type: "number",
+      label: "Long-hold popup rows",
+      description: "Show 1–20 recent threads at a time when holding More, up to what fits on screen. Hold at either edge to scroll.",
+      default: DEFAULT_POPUP_ROWS,
+      experimental_schema: popupRows,
+    },
     longHoldMs: {
       type: "number",
       label: "Long hold time (ms)",

@@ -21,7 +21,8 @@ import { newButton } from "./editor-model";
 import { sidebarTrigger, useBackHold } from "./back-hold";
 import { expandChat, useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
-import { holdMs, railShift, railOptions } from "../shared/plus";
+import { DEFAULT_POPUP_ROWS, holdMs, popupRows, railShift, railOptions } from "../shared/plus";
+import { ThreadStatus } from "./thread-status";
 import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
 import {
@@ -160,7 +161,7 @@ function RecentThreadsSection({ count }: { count: number }) {
       {recent.map((thread) => (
         <DropdownMenuItem key={thread.id} onSelect={() => navigate.toThread(thread.id)}>
           <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-          {thread.needsAttention && <span role="img" aria-label="Needs attention" className="size-2 shrink-0 rounded-full bg-primary" />}
+          <ThreadStatus status={thread.status} />
         </DropdownMenuItem>
       ))}
     </>
@@ -286,8 +287,10 @@ const menuSide = (side: RailSide) => (side === "right" ? "left" : "right");
 function MenuButton({ label, icon, items, size, side }: { label: string; icon: string; items: readonly MenuItem[]; size: number; side: RailSide }) {
   const [open, setOpen] = useState(false);
   const recent = items.find(item => item.action.kind === "recentThreads")?.action;
-  const delay = holdMs(useSettings().values?.longHoldMs);
-  const { handlers, picker } = useThreadScrub(recent?.kind === "recentThreads" ? recent.count : 0, side, delay, () => setOpen(true));
+  const { values } = useSettings();
+  const delay = holdMs(values?.longHoldMs);
+  const count = popupRows.safeParse(values?.popupRows).data ?? DEFAULT_POPUP_ROWS;
+  const { handlers, picker } = useThreadScrub(recent ? count : 0, side, delay, () => setOpen(true));
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>

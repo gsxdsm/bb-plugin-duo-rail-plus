@@ -31,7 +31,16 @@ describe("recentThreads", () => {
 
   it("marks a thread that waits for an answer or has an unread reply", () => {
     const threads = [thread("asks", 3, { hasPendingInteraction: true }), thread("unread", 2, { isUnread: true }), thread("quiet", 1)];
-    expect(recentThreads(threads, null).map((t) => t.needsAttention)).toEqual([true, true, false]);
+    expect(recentThreads(threads, null).map((t) => t.status)).toEqual(["Needs you", "Unread", null]);
+  });
+
+  it("prioritizes requests for input over ongoing work and unread messages", () => {
+    const threads = [
+      thread("ask", 3, {status:"active", hasPendingInteraction:true, isUnread:true}),
+      thread("busy", 2, {status:"active", isUnread:true}),
+      thread("starting", 1, {status:"starting"}),
+    ];
+    expect(recentThreads(threads, null).map(t => t.status)).toEqual(["Needs you", "Working", "Working"]);
   });
 
   it("does not reorder the list it was given", () => {

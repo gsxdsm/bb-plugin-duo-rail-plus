@@ -881,6 +881,27 @@ it.each([true, false])("dismisses the composer keyboard on a quick More tap (com
   } finally { composer.remove(); }
 });
 
+it("sets the hold popup row count independently and labels recent thread states", async () => {
+  const threads = [{isUnread:true}, {hasPendingInteraction:true}, {status:"active"}, {}].map((state, i) => ({
+    ...(PIN_TARGET_THREAD as object), id:"recent-" + i, displayTitle:"Row " + i, latestAttentionAt:100 - i, ...state,
+  } as typeof PIN_TARGET_THREAD));
+  await renderRail({settings:{popupRows:3}, sidebarThreads:{threads}});
+  const more = screen.getByRole("button", { name:"More" });
+  const pointer = {button:0,isPrimary:true,pointerId:77,pointerType:"touch"};
+  vi.useFakeTimers();
+  try {
+    fireEvent.pointerDown(more,pointer);
+    act(() => vi.advanceTimersByTime(250));
+    expect(screen.getAllByRole("option").map(row => row.textContent)).toEqual(["Row 0Unread","Row 1Needs you","Row 2Working"]);
+    fireEvent.pointerCancel(more,pointer);
+  } finally { vi.useRealTimers(); }
+  fireEvent.pointerDown(more,pointer);
+  fireEvent.pointerUp(more,pointer);
+  fireEvent.click(more,{detail:1});
+  expect(await screen.findByText("Row 3")).toBeTruthy();
+  for (const label of ["Unread","Needs you","Working"]) expect(screen.getByText(label)).toBeTruthy();
+});
+
 it("scrolls while held at either edge of More and selects the visible row on release", async () => {
   const threads = Array.from({ length: 8 }, (_, i) => ({
     ...(PIN_TARGET_THREAD as object), id: "recent-" + i, displayTitle: "Row " + i, latestAttentionAt: 100 - i,

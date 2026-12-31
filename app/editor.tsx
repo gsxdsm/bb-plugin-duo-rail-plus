@@ -360,7 +360,7 @@ function ActionFields({ action, choices, onChange }: { action: LeafAction; choic
       );
     case "recentThreads":
       return (
-        <Field label="How many threads">
+        <Field label="Threads in the tap menu">
           {(id) => (
             <Input
               id={id}

@@ -9,14 +9,22 @@ export interface RecentThreadSource {
   isArchived: boolean;
   isUnread: boolean;
   hasPendingInteraction: boolean;
+  status?: string;
+  indicator?: string;
   latestAttentionAt: number;
 }
 
 export interface RecentThread {
   id: string;
   title: string;
-  /** Waiting for an answer, or finished since the user last looked. */
-  needsAttention: boolean;
+  status: ReturnType<typeof threadStatus>;
+}
+
+export function threadStatus(thread: RecentThreadSource) {
+  if (thread.hasPendingInteraction || thread.indicator === "waiting-for-input") return "Needs you";
+  if (thread.status === "active" || thread.status === "starting" || thread.status === "stopping") return "Working";
+  if (thread.isUnread) return "Unread";
+  return null;
 }
 
 export const RECENT_THREAD_LIMIT = 5;
@@ -26,5 +34,5 @@ export function recentThreads(threads: readonly RecentThreadSource[], currentThr
     .filter((thread) => !thread.isHidden && !thread.isArchived && thread.id !== currentThreadId)
     .sort((a, b) => b.latestAttentionAt - a.latestAttentionAt)
     .slice(0, limit)
-    .map((thread) => ({ id: thread.id, title: thread.displayTitle, needsAttention: thread.hasPendingInteraction || thread.isUnread }));
+    .map((thread) => ({ id: thread.id, title: thread.displayTitle, status: threadStatus(thread) }));
 }
