@@ -318,6 +318,8 @@ function ActionFields({ action, choices, onChange }: { action: LeafAction; choic
   const projectOptions = choices.projects.map((project) => ({ value: project.id, label: project.name }));
   switch (action.kind) {
     case "back":
+    case "expand":
+    case "toggleSidebar":
     case "forward":
     case "reload":
       return null;

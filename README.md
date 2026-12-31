@@ -24,7 +24,9 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 ## Chat expansion
 
-Expansion starts off. Select Manual for the rail toggle or Auto to expand by default. Expanding uses the strip for chat and hides its shortcuts. Restore the strip to use them again. Camera height and side inset tune the fallback layout on older clients.
+Under **Buttons**, add **Expand chat** or **Toggle sidebar** to either display or a menu. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
+
+Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.
 
 ![Weekly pace and usage rings](screenshots/weekly-pace.png)
 
@@ -83,15 +85,9 @@ for the gap you set, or the keyboard up), the rail hides rather than draw a cut-
 
 ### Not offered
 
-bb's SDK gives a plugin no way to reach these from the rail, so the editor does not offer them:
-
-- **opening the sidebar** itself;
-- **bb's command palette** and its commands, and keyboard shortcuts.
+The editor does not offer bb's command palette or keyboard shortcuts. **Toggle sidebar** uses bb's own sidebar trigger when available.
 
 Deleting a thread is left out on purpose: Archive can be undone, and Delete cannot.
-
-The rail would have to press bb's own buttons or send bb's shortcuts, and both break when bb changes. Until
-bb adds those routes, bb's sidebar button stays in its corner and **More** lists recent threads.
 
 ## Scroll from the strip
 

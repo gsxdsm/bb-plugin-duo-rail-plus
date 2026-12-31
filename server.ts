@@ -19,7 +19,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "select",
       label: "Expand chat into the side rail",
       description:
-        "Auto expands whenever a folded side rail is detected (portrait with a left or right safe-area inset). Manual adds an expand button to the rail. Off never changes the layout.",
+        "Add Expand chat under Buttons. Auto expands by default. Manual remembers your choice. Off starts with the rail visible and lets you expand for this session.",
       options: ["auto", "manual", "off"],
       experimental_optionLabels: {
         auto: "Auto",
@@ -32,7 +32,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "number",
       label: "Camera and status bar area height (pt)",
       description:
-        "Height of the block at the top of the rail that holds the camera and the iOS status bar. The header stays beside it, a cap covers it, and the toggle button sits just below it. A bb iOS app that reports its window layout measures this block itself, and this value is only the fallback.",
+        "Height of the camera and status bar area above Restore when chat is expanded. Used when the app cannot measure it.",
       experimental_schema: z.number().int().min(0).max(400),
       default: 240,
     },

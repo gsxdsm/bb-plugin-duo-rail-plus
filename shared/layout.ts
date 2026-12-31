@@ -70,6 +70,8 @@ const url = z
 
 const leafActions = [
   z.object({ kind: z.literal("back") }),
+  z.object({ kind: z.literal("expand") }),
+  z.object({ kind: z.literal("toggleSidebar") }),
   z.object({ kind: z.literal("forward") }),
   z.object({ kind: z.literal("reload") }),
   /** bb's New thread screen; `projectId` picks the project, null leaves bb's own choice. */

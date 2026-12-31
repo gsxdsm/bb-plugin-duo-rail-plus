@@ -16,8 +16,8 @@ import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type Compon
 import { toast } from "sonner";
 
 import { useThreadScrub } from "./thread-scrub";
-import { useBackHold } from "./back-hold";
-import { useExpansion } from "../expansion";
+import { sidebarTrigger, useBackHold } from "./back-hold";
+import { expandChat, useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
 import { holdMs, railShift, railOptions } from "../shared/plus";
 import { normalizeClearance, stripSide } from "../shared/placement";
@@ -114,6 +114,8 @@ function useActionDeps(): ActionDeps {
     () => ({
       navigate,
       history: window.history,
+      expand: expandChat,
+      toggleSidebar: () => sidebarTrigger()?.click(),
       reload: () => window.location.reload(),
       runBbCommand: (args) => runBbCommand(sdk, args),
       openSidebarPage: (pageId) => sidebarBridge.open(pageId),
@@ -333,10 +335,10 @@ export function DuoRail() {
   const { layout } = useStoredLayout();
   const buttons = layout?.[display].buttons ?? [];
   const options = railOptions(settings.values ?? {}, display);
-  const { expanded, metrics } = useExpansion();
+  const { expanded, metrics, measuredCameraBlock } = useExpansion();
   const side = stripSide(viewport.insets);
   const clearance = Math.max(normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]),
-    metrics ? metrics.controlsBottom + 12 : 0);
+    measuredCameraBlock === null ? 0 : measuredCameraBlock + 12);
   const placement = expanded ? null : railPlacement({
     options: {...options, below: options.show && options.below},
     insets: viewport.insets,

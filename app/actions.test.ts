@@ -8,6 +8,8 @@ function deps(overrides: Partial<ActionDeps> = {}) {
     navigate: { toThread: vi.fn(), toProject: vi.fn(), toCompose: vi.fn(), openUrl: vi.fn(() => true) },
     history: { back: vi.fn(), forward: vi.fn() },
     reload: vi.fn(),
+    expand: vi.fn(),
+    toggleSidebar: vi.fn(),
     runBbCommand: vi.fn(async () => ({ outcome: "finished" as const, exitCode: 0, output: "done" })),
     openSidebarPage: vi.fn(async (pageId: string) => ({ outcome: "opened" as const, page: { id: pageId, label: "Terminals", pluginId: "terminals" } })),
     notify: notify as unknown as ActionDeps["notify"],

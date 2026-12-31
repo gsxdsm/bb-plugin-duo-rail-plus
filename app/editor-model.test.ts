@@ -44,6 +44,8 @@ describe("the action picker", () => {
     expect(ACTION_CHOICES.map((choice) => choice.kind)).toEqual([
       "back",
       "forward",
+      "expand",
+      "toggleSidebar",
       "newThread",
       "recentThreads",
       "openThread",

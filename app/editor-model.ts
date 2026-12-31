@@ -32,6 +32,8 @@ export interface ActionChoice {
 export const ACTION_CHOICES: readonly ActionChoice[] = [
   { kind: "back", title: "Go back", label: "Back", icon: "ArrowLeft" },
   { kind: "forward", title: "Go forward", label: "Forward", icon: "ArrowRight" },
+  { kind: "expand", title: "Expand chat", label: "Expand", icon: "Maximize2" },
+  { kind: "toggleSidebar", title: "Toggle sidebar", label: "Sidebar", icon: "PanelLeft" },
   { kind: "newThread", title: "New thread", label: "New thread", icon: NEW_THREAD_ICON },
   { kind: "recentThreads", title: "Recent threads", label: "Recent threads", icon: "Clock" },
   { kind: "openThread", title: "Open a thread", label: "Thread", icon: "MessageSquare" },
@@ -140,6 +142,8 @@ export interface Offers {
 export function newLeafAction(kind: LeafKind, offers: Offers = {}): LeafAction {
   switch (kind) {
     case "back":
+    case "expand":
+    case "toggleSidebar":
     case "forward":
     case "reload":
       return { kind };
@@ -304,6 +308,10 @@ export function describeAction(action: RailAction, names: Names): string {
   switch (action.kind) {
     case "back":
       return "Goes back";
+    case "expand":
+      return "Expands chat into the side rail";
+    case "toggleSidebar":
+      return "Opens or closes the sidebar";
     case "forward":
       return "Goes forward";
     case "reload":

@@ -22,4 +22,6 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 ## Chat expansion
 
-Expansion starts off. Select Manual for the rail toggle or Auto to expand by default. Expanding uses the strip for chat and hides its shortcuts. Restore the strip to use them again. Camera height and side inset tune the fallback layout on older clients.
+Under **Buttons**, add **Expand chat** or **Toggle sidebar** to either display or a menu. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
+
+Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.

@@ -12,6 +12,8 @@ export interface ActionDeps {
   navigate: Pick<BbNavigate, "toThread" | "toProject" | "toCompose" | "openUrl"> & Partial<Pick<BbNavigate, "experimental_toSettings">>;
   history: Pick<History, "back" | "forward">;
   reload(): void;
+  expand(): void;
+  toggleSidebar(): void;
   runBbCommand(args: readonly string[]): Promise<BbCommandResult>;
   /** Opens a page from bb's sidebar, through the footer bridge (sidebar-bridge.ts). */
   openSidebarPage(pageId: string): Promise<OpenOutcome>;
@@ -53,6 +55,12 @@ export function runAction(action: DirectAction, deps: ActionDeps, label = "This 
   switch (action.kind) {
     case "back":
       deps.history.back();
+      return;
+    case "expand":
+      deps.expand();
+      return;
+    case "toggleSidebar":
+      deps.toggleSidebar();
       return;
     case "forward":
       deps.history.forward();

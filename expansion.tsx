@@ -24,7 +24,6 @@
 // bar off (status bar to the top, rail inset removed) or back on, and the CSS
 // expansion is not used. The plugin keeps the rail side while the inset is
 // gone, shows Restore in the top band, and restores native on Off or unload.
-import { sidebarTrigger } from "./app/back-hold";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   definePluginApp,
@@ -59,6 +58,7 @@ type Mode = "auto" | "manual" | "off";
 
 interface DuoState {
   mode: Mode;
+  sessionExpanded: boolean;
   showUsageRings: boolean;
   usageRail: UsageRailMetrics | null;
   /** Height of the camera + status bar block at the top of the rail. */
@@ -106,7 +106,7 @@ const VAR_ROW_OFFSET = "--bb-duo-top-row-offset";
 /** Marks bb panels on the right that reach the status region; they start below it. */
 const ATTR_STATUS_CLEAR = "data-bb-duo-status-clear";
 const VAR_STATUS_BOTTOM = "--bb-duo-status-bottom";
-/** Folded, rail restored: Expand sits beside bb's sidebar toggle; the header row makes room. */
+/** Reserve header space when Restore sits beside bb's sidebar toggle. */
 const ATTR_LEFT_SLOT = "data-bb-duo-left-slot";
 /** The rail's scrolling list, shortened so Restore has a free slot above Settings. */
 const ATTR_RAIL_ROOM = "data-bb-duo-rail-room";
@@ -119,6 +119,7 @@ const ROW_TOGGLE_SIZE = 36;
 
 let state: DuoState = {
   mode: "off",
+  sessionExpanded: false,
   showUsageRings: true,
   usageRail: null,
   cameraAreaHeight: DEFAULT_CAMERA_AREA_HEIGHT,
@@ -137,6 +138,7 @@ function setState(patch: Partial<Omit<DuoState, "usageRail">>) {
   const next = { ...state, ...patch };
   if (
     next.mode === state.mode &&
+    next.sessionExpanded === state.sessionExpanded &&
     next.showUsageRings === state.showUsageRings &&
     next.cameraAreaHeight === state.cameraAreaHeight &&
     next.windowLayout === state.windowLayout &&
@@ -196,9 +198,21 @@ function railBlockHeight(s: DuoState): number {
 
 /** The side to expand into, or null to leave bb's layout alone. */
 function expandedSide(s: DuoState): Side | null {
-  if (s.railSide === null || s.mode === "off") return null;
-  const expanded = s.override ?? s.mode === "auto";
-  return expanded ? s.railSide : null;
+  return wantsExpansion(s) ? s.railSide : null;
+}
+
+function wantsExpansion(s: DuoState) {
+  return s.mode === "off" ? s.sessionExpanded : (s.override ?? s.mode === "auto");
+}
+
+// With automatic expansion off, an explicit button press lasts only this session.
+function setExpanded(value: boolean) {
+  if (state.mode === "off") setState({ sessionExpanded: value });
+  else writeOverride(value);
+}
+
+export function expandChat() {
+  if (state.railSide) setExpanded(true);
 }
 
 function readOverride(): boolean | null {
@@ -355,9 +369,8 @@ ${ON("left")} [data-testid="app-page-header-content-row"] { margin-left: env(saf
 ${ON("right")} .bb-duo-cap { display: block; right: 0; width: env(safe-area-inset-right); }
 ${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-left); }
 
-/* Expand / restore toggle: always in the rail, just below the camera block.
-   The script sets left/top from the measured rail. */
-:is(.bb-duo-toggle, .bb-duo-sidebar) {
+/* Only Restore lives outside the configurable rail. */
+.bb-duo-toggle {
   position: fixed;
   z-index: 47; /* Above the scroll lane (46). */
   box-sizing: border-box;
@@ -368,23 +381,23 @@ ${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--foreground);
-  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+  box-shadow: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-:is(.bb-duo-toggle, .bb-duo-sidebar)[hidden] { display: none !important; }
+.bb-duo-toggle[hidden] { display: none !important; }
 .bb-duo-toggle[data-overlapping] { visibility: hidden !important; pointer-events: none !important; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
-body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-sidebar, .bb-duo-cap, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
+body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-cap, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${usageRailCss}
-:is(.bb-duo-toggle, .bb-duo-sidebar):active { background: var(--accent); }
-:is(.bb-duo-toggle, .bb-duo-sidebar):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-:is(.bb-duo-toggle, .bb-duo-sidebar) svg { width: var(--bb-duo-glyph, 18px); height: var(--bb-duo-glyph, 18px); }
+.bb-duo-toggle:active { background: var(--accent); }
+.bb-duo-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.bb-duo-toggle svg { width: var(--bb-duo-glyph, 22px); height: var(--bb-duo-glyph, 22px); }
 
 /* Unfolded with the status bar at the top: bb's thread header (title, its
    menu and controls) moves up into the status row and stops short of the
@@ -462,8 +475,6 @@ html[${ATTR_TOP_ROW}] .bb-duo-toggle:active,
 // Lucide maximize-2 / minimize-2, drawn in currentColor.
 const SVG_OPEN =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const ICON_EXPAND = `${SVG_OPEN}<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>`;
-const ICON_SIDEBAR = `${SVG_OPEN}<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`;
 const ICON_RESTORE = `${SVG_OPEN}<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>`;
 
 // ---------------------------------------------------------------------------
@@ -584,30 +595,13 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   toggle.hidden = true;
   toggle.addEventListener(
     "click",
-    () => writeOverride(expandedSide(getState()) === null),
+    () => setExpanded(false),
     { signal },
   );
   document.body.appendChild(toggle);
-  let toggleExpanded: boolean | null = null;
-
-  // Opens bb's sidebar through its own trigger; the SDK has no sidebar API.
-  const sidebarButton = document.createElement("button");
-  sidebarButton.type = "button";
-  sidebarButton.className = "bb-duo-sidebar";
-  sidebarButton.setAttribute("data-bb-plugin", "duo-rail-plus");
-  sidebarButton.setAttribute("data-testid", "duo-rail-sidebar");
-  sidebarButton.setAttribute("aria-label", "Show sidebar");
-  sidebarButton.title = "Show sidebar";
-  sidebarButton.innerHTML = ICON_SIDEBAR;
-  sidebarButton.hidden = true;
-  sidebarButton.addEventListener(
-    "click",
-    () => {
-      sidebarTrigger()?.click();
-    },
-    { signal },
-  );
-  document.body.appendChild(sidebarButton);
+  toggle.innerHTML = ICON_RESTORE;
+  toggle.setAttribute("aria-label", "Restore side rail");
+  toggle.title = "Restore side rail";
 
   const cap = document.createElement("div");
   cap.className = "bb-duo-cap";
@@ -682,7 +676,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
         clearRailRoom();
         railRoom = scroller;
       }
-      const room = s.showUsageRings && s.mode !== "off" ? "usage" : "";
+      const room = s.showUsageRings && wantsExpansion(s) ? "usage" : "";
       if (scroller.getAttribute(ATTR_RAIL_ROOM) !== room) scroller.setAttribute(ATTR_RAIL_ROOM, room);
     } else clearRailRoom();
     const sb = settings.getBoundingClientRect();
@@ -714,7 +708,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
    * natively, plugin off, or bb's header too wide to fit beside the time.
    */
   const topRowGeometry = (s: DuoState) => {
-    if (!s.nativeExpanded || s.mode === "off" || s.railSide === null) return null;
+    if (!s.nativeExpanded || !wantsExpansion(s) || s.railSide === null) return null;
     if (!isUnfoldedWindow(window, s.windowLayout)) return null;
     const rows = Array.from(
       document.querySelectorAll<HTMLElement>('[data-testid="app-page-header-content-row"]'),
@@ -938,6 +932,13 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   };
 
   const placeToggle = (s: DuoState) => {
+    if (toggle.hidden) {
+      clearLeftSlot();
+      clearRailRoom();
+      lastTogglePos = null;
+      toggle.removeAttribute("data-overlapping");
+      return;
+    }
     placeToggleNow(s);
     holdToggleWhileTyping();
   };
@@ -1016,10 +1017,11 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       toggle.style.top = `${spot.top}px`;
       return;
     }
-    // Rail showing (folded or unfolded): Expand sits in the side rail, just
-    // below the camera and status block, with the sidebar button under it.
     clearLeftSlot();
-    placeSidebarButtonInRail(s, probeStyle, true);
+    const rail = parseFloat(s.railSide === "right" ? probeStyle.paddingRight : probeStyle.paddingLeft) || 0;
+    const center = s.railSide === "right" ? window.innerWidth - rail / 2 : rail / 2;
+    toggle.style.left = `${Math.max(4, Math.min(center - TOGGLE_SIZE / 2, window.innerWidth - TOGGLE_SIZE - 4))}px`;
+    toggle.style.top = `${Math.max(parseFloat(probeStyle.paddingTop) || 0, railBlockHeight(s)) + 12}px`;
   };
 
   /** The slot right of bb's sidebar toggle, reserving room in the header row. */
@@ -1047,37 +1049,9 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     root.style.removeProperty(VAR_ROW_PAD_LEFT);
   };
 
-  /** The rail below the camera block: the toggle (when it lives there) and the sidebar button. */
-  const placeSidebarButtonInRail = (s: DuoState, probeStyle: CSSStyleDeclaration, withToggle = false) => {
-    const rail =
-      parseFloat(s.railSide === "right" ? probeStyle.paddingRight : probeStyle.paddingLeft) || 0;
-    const top = Math.max(parseFloat(probeStyle.paddingTop) || 0, railBlockHeight(s)) + 12;
-    const compact = s.showUsageRings && s.mode !== "off" && expandedSide(s) === null &&
-      !s.nativeExpanded;
-    const offset = compact && rail >= 44 ? Math.min(6, (rail - 44) / 2) : 6;
-    const centre = s.railSide === "right" ? window.innerWidth - rail / 2 - offset : rail / 2 + offset;
-    let left = Math.round(Math.min(
-      Math.max(4, centre - TOGGLE_SIZE / 2),
-      window.innerWidth - TOGGLE_SIZE - 4,
-    ));
-    if (compact && rail >= 44) {
-      const touchOverhang = (44 - TOGGLE_SIZE) / 2;
-      left = s.railSide === "right"
-        ? Math.max(left, Math.ceil(window.innerWidth - rail + touchOverhang))
-        : Math.min(left, Math.floor(rail - TOGGLE_SIZE - touchOverhang));
-    }
-    if (withToggle) {
-      toggle.style.left = `${left}px`;
-      toggle.style.top = `${Math.round(top)}px`;
-    }
-    const sidebarTop = withToggle ? top + TOGGLE_SIZE + 10 : top;
-    sidebarButton.style.left = `${left}px`;
-    sidebarButton.style.top = `${Math.round(sidebarTop)}px`;
-  };
-
   const measureUsageRail = () => {
     const s = getState();
-    if (s.mode === "off" || s.railSide === null ||
+    if (!wantsExpansion(s) || s.railSide === null ||
         document.body.querySelector(EXTERNAL_OVERLAY)) {
       publishUsageRail(null);
       return;
@@ -1106,31 +1080,20 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       });
       return;
     }
-    if (s.nativeExpanded || expandedSide(s) !== null || sidebarButton.hidden) {
-      publishUsageRail(null);
-      return;
-    }
-    const sidebar = sidebarButton.getBoundingClientRect();
-    publishUsageRail({
-      ...screen,
-      railSide: s.railSide,
-      railWidth: parseFloat(s.railSide === "right" ? insets.paddingRight : insets.paddingLeft) || 0,
-      controlsBottom: sidebar.bottom,
-      centre: sidebar.left + sidebar.width / 2,
-    });
+    publishUsageRail(null);
   };
 
   setState({ override: readOverride() });
 
   const apply = () => {
     const s = getState();
-    if (s.railSide && s.mode !== "off") root.setAttribute(ATTR_RAIL, s.railSide);
+    if (s.railSide && (s.mode !== "off" || s.sessionExpanded)) root.setAttribute(ATTR_RAIL, s.railSide);
     else root.removeAttribute(ATTR_RAIL);
     const side = expandedSide(s);
     const useNative = controller !== null && !s.nativeFailed;
     if (controller !== null && s.railSide !== null) {
       // Off restores native; otherwise native follows expand / restore.
-      void controller.set(s.mode !== "off" && side !== null);
+      void controller.set(side !== null);
     }
     // Natively the app removes the rail inset itself; CSS expansion is the
     // fallback for older apps and browsers.
@@ -1162,20 +1125,9 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     }
     clearPanelsFromStatus(s, topRow !== null);
 
-    toggle.hidden = s.railSide === null || s.mode === "off";
-    // Only while the rail is free: expanded, the chat covers that spot.
-    sidebarButton.hidden = s.railSide === null || s.mode === "off" || side !== null;
+    toggle.hidden = side === null;
     placeToggle(s);
     measureUsageRail();
-    const expanded = side !== null;
-    if (expanded !== toggleExpanded) {
-      toggleExpanded = expanded;
-      const label = expanded ? "Restore side rail" : "Expand chat into side rail";
-      toggle.innerHTML = expanded ? ICON_RESTORE : ICON_EXPAND;
-      toggle.setAttribute("aria-label", label);
-      toggle.setAttribute("aria-pressed", String(expanded));
-      toggle.title = label;
-    }
   };
 
   const sync = () => {
@@ -1198,7 +1150,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       nativeSupported,
       lastKnown: lastSide,
       unfolded: isUnfoldedWindow(window, windowLayout),
-      expansionWanted: current.mode !== "off" && (current.override ?? current.mode === "auto"),
+      expansionWanted: wantsExpansion(current),
     });
     setState({
       windowLayout,
@@ -1226,8 +1178,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   window.addEventListener("orientationchange", measure, { signal });
   window.visualViewport?.addEventListener("resize", measure, { signal });
   window.visualViewport?.addEventListener("scroll", measureUsageRail, { signal });
-  const sidebarObserver = new ResizeObserver(measureUsageRail);
-  sidebarObserver.observe(sidebarButton);
   const onStorage = (event: StorageEvent) => {
     if (event.key === overrideKey) setState({ override: readOverride() });
   };
@@ -1244,7 +1194,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   // script, as threads load and the sidebar opens or closes.
   const shellObserver = new ResizeObserver(() => measure());
   // A sheet hides Restore as well as the rings. On dismissal re-find Settings
-  // and its scroller even if the viewport and hidden sidebar button never resize.
+  // and its scroller even if the viewport never resizes.
   shellObserver.observe(toggle);
   const observed = new Set<Element>();
   const OBSERVE = [
@@ -1346,17 +1296,16 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     cancelAnimationFrame(frame);
     clearTimeout(settleTimer);
     insetObserver.disconnect();
-    sidebarObserver.disconnect();
     shellObserver.disconnect();
     splitObserver.disconnect();
     clearTimeout(retryTimer);
     unsubscribeNative?.();
     unsubscribe();
+    setState({ measuredCameraBlock: null, sessionExpanded: false });
     publishUsageRail(null);
     style.remove();
     probe.remove();
     toggle.remove();
-    sidebarButton.remove();
     cap.remove();
     root.removeAttribute(ATTR_RAIL);
     root.removeAttribute(ATTR_EXPANDED);
@@ -1387,6 +1336,7 @@ function SettingsBridge() {
     if (isLoading) return;
     setState({
       mode: parseMode(values?.mode),
+      sessionExpanded: parseMode(values?.mode) === state.mode && state.sessionExpanded,
       showUsageRings: values?.showUsageRings !== false,
       cameraAreaHeight: parseCameraAreaHeight(values?.cameraAreaHeight),
       sideInset: parseSideInset(values?.sideInset),
@@ -1437,5 +1387,5 @@ export function registerExpansion(app: Parameters<typeof definePluginApp>[0] ext
 export function useExpansion() {
   const current = useSyncExternalStore(subscribe, getState);
   const metrics = useSyncExternalStore(subscribeUsageRail, getUsageRail);
-  return { expanded: expandedSide(current) !== null || current.nativeExpanded, metrics };
+  return { expanded: expandedSide(current) !== null || current.nativeExpanded, metrics, measuredCameraBlock: current.measuredCameraBlock };
 }

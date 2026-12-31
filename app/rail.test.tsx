@@ -701,6 +701,51 @@ it("blocks selection through a Back hold until release over the shifted panel", 
   }
 });
 
+it("uses ordinary rail buttons for Sidebar and Expand and keeps Restore available", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("bb", {native:{windowLayout:{
+    verticalBar:{edge:"trailing", behavior:"automatic"},
+    occlusions:[{x:window.innerWidth - 70, y:10, width:48, height:230}],
+  }}});
+  const controller = new AbortController();
+  const trigger = document.createElement("button");
+  trigger.dataset.sidebar = "trigger";
+  trigger.onclick = () => trigger.toggleAttribute("aria-expanded");
+  document.body.append(trigger);
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  try {
+    await renderRail({settings:{foldedUsage:"below", cameraClearance:175}, stored: layout([
+      DEFAULT_BUTTONS[0],
+      {id:"side", label:"Sidebar", icon:"PanelLeft", action:{kind:"toggleSidebar"}},
+      {id:"expand", label:"Expand", icon:"Maximize2", action:{kind:"expand"}},
+    ])});
+    const button = (name:string) => screen.getByRole("button", {name});
+    expect(button("Expand").className).toBe(button("Back").className);
+    expect(button("Sidebar").className).toBe(button("Back").className);
+    fireEvent.click(button("Sidebar"));
+    expect(trigger.hasAttribute("aria-expanded")).toBe(true);
+    fireEvent.click(button("Sidebar"));
+    expect(trigger.hasAttribute("aria-expanded")).toBe(false);
+    fireEvent.click(button("Expand"));
+    expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
+    fireEvent.click(button("Restore side rail"));
+    expect(button("Expand")).toBeTruthy();
+    expect(screen.getByTestId("duo-rail").style.top).toBe("252px");
+    expect(screen.queryByRole("button", {name:"Restore side rail"})).toBeNull();
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    styles.remove();
+    vi.unstubAllGlobals();
+    trigger.remove();
+  }
+});
+
 it("pins the button column above the usage stack during keyboard transitions", async () => {
   for (const height of [678, 420, 678]) {
     viewport.current.height = height;
