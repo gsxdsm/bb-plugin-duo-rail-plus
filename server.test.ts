@@ -35,6 +35,7 @@ describe("duo-rail server", () => {
     const descriptors = harness.registrations.settingsDescriptors;
     expect(Object.keys(descriptors)).toEqual(expect.arrayContaining(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers", "foldedUsage", "unfoldedUsage", "paceGreen", "paceYellow", "paceRed", "buttonSize", "ringSize"]));
     expect(descriptors.showDebugNumbers).toMatchObject({ type: "boolean", label: "Show debug numbers", default: false });
+    expect(descriptors.showChatExpandStatus).toMatchObject({ type: "boolean", default: true });
     expect(descriptors.scrollLane).toMatchObject({ type: "boolean", default: false });
   });
 

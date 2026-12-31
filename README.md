@@ -10,7 +10,7 @@ Hold **More** for a moment and slide to a recent thread. Lift on the highlighted
 
 Under **Buttons**, edit any shortcut on either display. Set **Long press** to **Recent threads** (default), **Show sidebar**, or **Off**. Expand and Restore share the same settings. **Hold Back to show the sidebar** changes the default for Back. A quick tap still runs the button’s usual action.
 
-**Thread status dot** defaults to automatic, which shows it only on the three-dots button. Choose **On** or **Off** to override it. Amber means another visible thread needs you and takes priority over green for unread. **Long hold time (ms)** controls all buttons. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
+**Thread status dot** defaults to automatic, which shows it only on the three-dots button. Choose **On** or **Off** to override it. **Show thread status dot on in-chat Expand** separately controls Expand and Restore in the chat, and is on by default. Amber means another visible thread needs you and takes priority over green for unread. **Long hold time (ms)** controls all buttons. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
 

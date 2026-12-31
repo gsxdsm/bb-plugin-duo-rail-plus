@@ -1,3 +1,7 @@
+# Duo Rail Plus 1.3.3
+
+- Show the unread or needs-you dot on Expand and Restore in the chat. Turn it off with **Show thread status dot on in-chat Expand**.
+
 # Duo Rail Plus 1.3.2
 
 - Show the thread status dot only on the three-dots button by default. Turn it on for other buttons in Buttons.

@@ -34,6 +34,12 @@ export default async function plugin(bb: BbPluginApi) {
       description: "Add Expand beside the chat scroll arrows while the rail is visible. Restore still appears there in full-width chat.",
       default: false,
     },
+    showChatExpandStatus: {
+      type: "boolean",
+      label: "Show thread status dot on in-chat Expand",
+      description: "Show an amber dot on Expand and Restore in the chat when another thread needs you, or green when one is unread. Rail buttons have their own dot setting in Buttons.",
+      default: true,
+    },
     cameraAreaHeight: {
       type: "number",
       label: "Camera and status bar area height (pt)",

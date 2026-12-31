@@ -1000,6 +1000,42 @@ async function verifySwitcherHold(button: HTMLElement, check?: () => void) {
   } finally { vi.useRealTimers(); }
 }
 
+it.each([undefined,true,false])("shows the dot on in-chat Expand and Restore independently of the rail button (setting %s)", async setting => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  const composer = app.composerCustomizations.find(c => c.id === "duo-rail-restore")!;
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("innerHeight", 678);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  try {
+    const options = {sidebarThreads:{threads:[{...(PIN_TARGET_THREAD as object),id:"other",
+      isUnread:true, isHidden:false, isArchived:false} as typeof PIN_TARGET_THREAD]}};
+    await renderRail(options);
+    const Restore = composer.banners![0].component;
+    await renderSlot({component: () => <div>
+      <div><button aria-label="Scroll to latest event">Down</button></div>
+      <div data-app-composer=""><Restore /></div>
+    </div>}, {}, {...options, settings:{showExpandByArrows:true, ...(setting === undefined ? {} : {showChatExpandStatus:setting})}});
+    const dot = (name:string) => screen.getByRole("button",{name}).querySelector("[data-thread-status]")?.getAttribute("data-thread-status");
+    const expected = setting === false ? undefined : "Unread";
+    expect(dot("Expand chat")).toBe(expected);
+    expect(dot("Expand")).toBeUndefined();
+    fireEvent.click(screen.getByRole("button",{name:"Expand chat"}));
+    expect(dot("Restore side rail")).toBe(expected);
+    fireEvent.click(screen.getByRole("button",{name:"Restore side rail"}));
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("shows the thread dot only on More by default", async () => {
   await renderRail({sidebarThreads:{threads:[{...(PIN_TARGET_THREAD as object),id:"other",
     isUnread:true, isHidden:false, isArchived:false} as typeof PIN_TARGET_THREAD]}});

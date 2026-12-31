@@ -375,6 +375,8 @@ ${usageRailCss}
 .bb-duo-row-restore :is([data-icon-root], svg) { width: 16px; height: 16px; }
 [data-prompt-jump-button] ~ .bb-duo-row-restore { width: 24px; height: 24px; margin-top: -42px; }
 [data-chat-expanded] .bb-duo-row-restore { margin-top: 0 !important; }
+/* On the rim, clear of the small icon. */
+.bb-duo-row-restore [data-thread-status] { top: -1px !important; right: -1px !important; }
 .bb-duo-row-restore:hover { background: var(--accent); }
 
 /* Unfolded with the status bar at the top: bb's thread header (title, its
@@ -1130,7 +1132,9 @@ function useExpansionButton(side: "composer" | "left" | "right", expanded: boole
   const buttons = useStoredLayout().layout?.[display].buttons;
   const expand = buttons?.find(button => button.action.kind === "expand") ??
     buttons?.find(button => button.action.kind === "menu" && button.action.items.some(item => item.action.kind === "expand"));
-  const { handlers, dot, picker, status } = useButtonHold(expand, side);
+  const { values } = useSettings();
+  // The rail button's own dot setting does not apply to its copies in the chat.
+  const { handlers, dot, picker, status } = useButtonHold(expand, side, undefined, values?.showChatExpandStatus !== false);
   const label = expanded ? "Restore side rail" : "Expand chat";
   return {
     props: {
