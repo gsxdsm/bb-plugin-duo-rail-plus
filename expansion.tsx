@@ -511,6 +511,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       )
     : null;
   let lastSide = readLastSide();
+  let leftRailWidth = 0;
   liveMounts.count += 1;
   // A page reload or navigation also tears this script down. Only restore the
   // vertical bar for a real unload (plugin disabled or removed), not then.
@@ -844,9 +845,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     const visibleBottom = Math.min(window.innerHeight,
       visual ? visual.offsetTop + visual.height : window.innerHeight);
     const safeBottom = window.innerHeight - (parseFloat(insets.paddingBottom) || 0);
-    const leftRail = s.railSide === "left" && !s.nativeExpanded;
-    const right = leftRail ? parseFloat(insets.paddingLeft) || window.innerWidth : window.innerWidth;
     const gap = 8;
+    const right = s.railSide === "left" ? leftRailWidth || TOGGLE_SIZE + 2 * gap : window.innerWidth;
     toggle.style.left = `${Math.max(0, right - TOGGLE_SIZE - gap)}px`;
     toggle.style.top = `${Math.max(0, Math.min(visibleBottom, safeBottom) - TOGGLE_SIZE - gap)}px`;
   };
@@ -935,6 +935,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       ? current.windowLayout
       : reported;
     const detected = detectRail(probe, windowLayout);
+    // Native expansion removes the side inset, so remember its last measured edge.
+    if (detected === "left") leftRailWidth = parseFloat(getComputedStyle(probe).paddingLeft);
     if (detected !== null && detected !== lastSide) {
       lastSide = detected;
       writeLastSide(detected);

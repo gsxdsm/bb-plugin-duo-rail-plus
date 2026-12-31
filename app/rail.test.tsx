@@ -719,6 +719,37 @@ it("adds Expand to the saved layout in button mode only when missing", async () 
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
+it("keeps Restore on the left rail after native expansion removes its inset", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  const verticalBar = {edge:"leading", behavior:"automatic"};
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("bb", {native:{railExpansion:true, request:vi.fn(async () => null), windowLayout:{verticalBar, occlusions:[]}}});
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-left: 82px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  try {
+    await renderRail();
+    fireEvent.click(screen.getByRole("button", {name:"Expand"}));
+    verticalBar.behavior = "disabled";
+    verticalBar.edge = "none";
+    styles.remove();
+    await act(async () => {
+      fireEvent.resize(window);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    });
+    expect(screen.getByRole("button", {name:"Restore side rail"}).style.left).toBe("38px");
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it.each(["left", "right"] as const)("places Restore at the bottom right of the %s rail", async side => {
   viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
   const app = await loadPluginApp(() => import("../app"));

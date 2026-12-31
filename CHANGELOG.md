@@ -1,3 +1,10 @@
+# Duo Rail Plus 1.2.0
+
+- Expand chat from either display and restore it from the bottom of the side rail.
+- Hold More to browse recent threads with status labels and edge scrolling. Tap More for the settings shortcut.
+- Pick pace colors visually, fit more provider rings above the buttons and keep the scroll indicator on the left.
+- Keep navigation visible while typing and prevent text selection during a Back hold.
+
 # Duo Rail Plus 1.1.0
 
 - Choose and reorder provider rings in Usage indicators. View monthly OpenCode usage and updated provider logos.
