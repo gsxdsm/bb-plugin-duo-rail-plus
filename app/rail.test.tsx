@@ -1000,6 +1000,47 @@ async function verifySwitcherHold(button: HTMLElement, check?: () => void) {
   } finally { vi.useRealTimers(); }
 }
 
+it("keeps the floating Restore off a composer that has pushed the arrow row off screen", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  const composer = app.composerCustomizations.find(c => c.id === "duo-rail-restore")!;
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("innerHeight", 678);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  let report: (visible:boolean) => void = () => {};
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: {isIntersecting:boolean}[]) => void) { report = isIntersecting => callback([{isIntersecting}]); }
+    observe() {} disconnect() {}
+  });
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  try {
+    await renderRail();
+    const Restore = composer.banners![0].component;
+    await renderSlot({component: () => <div>
+      <div><button aria-label="Scroll to latest event">Down</button></div>
+      <div data-app-composer=""><Restore /><textarea data-testid="draft" /></div>
+    </div>}, {}, {});
+    fireEvent.click(screen.getByRole("button", {name:"Expand"}));
+    const dock = screen.getByTestId("duo-rail-toggle");
+    const shown = () => getComputedStyle(dock).visibility !== "hidden";
+    expect(shown()).toBe(false);
+    screen.getByTestId("draft").focus();
+    act(() => report(false));
+    expect(shown()).toBe(false);
+    screen.getByTestId("draft").blur();
+    expect(shown()).toBe(true);
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("stays expanded while the keyboard closes, and still drops a rail that is really gone", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;

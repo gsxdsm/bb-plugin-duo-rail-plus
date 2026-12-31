@@ -1,6 +1,7 @@
 # Unreleased
 
 - Keep the chat and composer at full width while the keyboard closes, instead of briefly narrowing and widening again.
+- Keep the floating Restore off the composer when an attachment pushes the scroll arrows off screen.
 
 # Duo Rail Plus 1.3.3
 

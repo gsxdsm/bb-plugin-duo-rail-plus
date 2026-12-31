@@ -355,6 +355,10 @@ ${ON("left")} [data-testid="app-page-header-content-row"] { margin-left: env(saf
 .bb-duo-toggle[hidden] { display: none !important; }
 /* Retain the dock's geometry for the usage rings, but only expose one control. */
 body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointer-events: none; transition: none; }
+/* A tall composer (an attachment with the keyboard open) pushes the arrow row
+   off screen. The dock would then land on the composer, so wait until typing
+   ends. In the left rail's own slot it covers nothing. */
+body:has(${COMPOSERS}:focus-within) .bb-duo-toggle:not([data-duo-docked]) { visibility: hidden; pointer-events: none; transition: none; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
 body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
@@ -834,6 +838,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     }
     // A docked native sidebar already has a dedicated bottom slot above Settings.
     const dock = leftRailSpot(s);
+    toggle.toggleAttribute("data-duo-docked", dock !== null);
     if (dock) {
       toggle.style.left = `${dock.left}px`;
       toggle.style.top = `${dock.top}px`;
