@@ -4,6 +4,8 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread and More. Remove every button on a display for a rings-only layout.
 
+Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. A quick tap opens the regular menu. The picker uses the menu’s Recent threads count.
+
 Enable **Hold Back to show the sidebar** to open the sidebar with a half-second press. A quick tap still goes back.
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
@@ -15,6 +17,8 @@ Install and enable **Weekly Usage** for saved history. Plus falls back to **Usag
 Set **Provider order** to a comma-separated list such as `codex, acp-antigravity, claude-code`. Unlisted providers follow. **Hide indicators** takes the same IDs and affects only Plus. You can hide reset countdowns and pace marks separately.
 
 Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Change each color with a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
+
+In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Plus estimates the start by counting back one calendar month from the reported reset. It saves monthly readings on this device while the rail is active. Dotted segments mark estimates, including the time before the first reading.
 
 ## Chat expansion
 

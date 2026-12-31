@@ -12,9 +12,10 @@ import {
   useSettings,
   type PluginBoundThreadAction,
 } from "@get-bb/plugin-sdk/app";
-import { Fragment, forwardRef, useEffect, useMemo, useRef, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, forwardRef, useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { useThreadScrub } from "./thread-scrub";
 import { useBackHold } from "./back-hold";
 import { useExpansion } from "../expansion";
 import { DuoUsageRailOverlay } from "../usage-rings";
@@ -266,13 +267,17 @@ function MenuRows({ items }: { items: readonly MenuItem[] }) {
 const menuSide = (side: RailSide) => (side === "right" ? "left" : "right");
 
 function MenuButton({ label, icon, items, size, side }: { label: string; icon: string; items: readonly MenuItem[]; size: number; side: RailSide }) {
+  const [open, setOpen] = useState(false);
+  const recent = items.find(item => item.action.kind === "recentThreads")?.action;
+  const { handlers, picker } = useThreadScrub(recent?.kind === "recentThreads" ? recent.count : 0, side, () => setOpen(true));
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <RailButton label={label} size={size}>
+        <RailButton label={label} size={size} {...handlers}>
           <ActionIcon icon={icon} />
         </RailButton>
       </DropdownMenuTrigger>
+      {picker}
       <DropdownMenuContent side={menuSide(side)} align="end" mobileTitle={label}>
         <MenuRows items={items} />
       </DropdownMenuContent>

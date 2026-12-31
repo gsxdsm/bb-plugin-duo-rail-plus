@@ -74,6 +74,7 @@ const trackerProviderIds: Record<string, string> = {
 
 export type RailUsageItem = Omit<z.infer<typeof provider>, "history"> & {
   history: UsageSample[] | null;
+  monthlyHistory?: UsageSample[];
   name?: string;
 };
 
@@ -176,7 +177,7 @@ export function paceLabels(delta: number) {
   };
 }
 
-export function usageRing(item: RailUsageItem, now: number) {
+export function usageRing(item: RailUsageItem, now: number, monthly = false) {
   if (item.status !== "ok") return { window: null, value: "!", tone: null, status: item.message ?? {
     unauthenticated: "Sign in to see usage.",
     expired: "Provider sign-in expired.",
@@ -194,8 +195,9 @@ export function usageRing(item: RailUsageItem, now: number) {
   const remaining = 100 - used;
   const reset = resetTime(window);
   const countdown = reset === null ? null : formatCompactDuration(reset - now);
-  const weeklyTimeLeft = item.weekly !== null && reset !== null && reset > now ? reset - now : null;
-  const expectedRemaining = weeklyTimeLeft === null ? null : clampPercent(100 * weeklyTimeLeft / WEEK);
+  const period = monthly && reset !== null ? reset - billingStart(reset) : WEEK;
+  const timeLeft = item.weekly !== null && reset !== null && reset > now && (!monthly || reset - now <= period) ? reset - now : null;
+  const expectedRemaining = timeLeft === null ? null : clampPercent(100 * timeLeft / period);
   const elapsed = expectedRemaining === null ? null : (100 - expectedRemaining) / 100;
   const delta = expectedRemaining === null ? null : expectedRemaining - remaining;
   const pace = delta === null ? "Pace unavailable" : delta > 10 ? "Well ahead of pace"
@@ -210,8 +212,8 @@ export function usageRing(item: RailUsageItem, now: number) {
     window, value: String(Math.round(remaining)), used, remaining, reset, countdown, tone, pace,
     expectedRemaining, delta,
     projected,
-    earlyBy: projected !== null && projected > 100 ? WEEK * (1 - 100 / projected) : null,
-    dailyBudget: weeklyTimeLeft === null ? null : remaining / Math.max(weeklyTimeLeft / DAY, 1 / 24),
+    earlyBy: projected !== null && projected > 100 ? period * (1 - 100 / projected) : null,
+    dailyBudget: timeLeft === null ? null : remaining / Math.max(timeLeft / DAY, 1 / 24),
   };
 }
 
@@ -255,17 +257,18 @@ export type UsageHistoryGraph =
       lastDay: number | null;
     };
 
-export function usageHistoryGraph(item: RailUsageItem, now: number): UsageHistoryGraph {
+export function usageHistoryGraph(item: RailUsageItem, now: number, monthly = false): UsageHistoryGraph {
   if (item.status !== "ok" || item.weekly === null) return { kind: "hidden" };
-  const antigravity = item.providerId === "acp-antigravity";
-  if (!antigravity && item.history === null) return { kind: "unavailable", reason: "Usage history unavailable." };
+  const canEstimate = monthly || item.providerId === "acp-antigravity";
+  if (!canEstimate && item.history === null) return { kind: "unavailable", reason: "Usage history unavailable." };
 
   const reset = resetTime(item.weekly);
   if (reset === null) return { kind: "unavailable", reason: "Usage history unavailable (reset time unknown)." };
 
-  const start = reset - WEEK;
+  const start = monthly ? billingStart(reset) : reset - WEEK;
+  if (monthly && (now < start || now >= reset)) return {kind:"unavailable", reason:"Waiting for the current billing cycle."};
   const end = Math.min(now, reset);
-  const interpolate = antigravity && start <= now && now < reset;
+  const interpolate = canEstimate && start <= now && now < reset;
   const points = (item.history ?? [])
     .filter((sample) => sample.at >= start && sample.at <= end)
     .sort((a, b) => a.at - b.at);
@@ -274,7 +277,7 @@ export function usageHistoryGraph(item: RailUsageItem, now: number): UsageHistor
   }
   if (!interpolate && points.length < 2) return { kind: "collecting", message: "Collecting usage history…" };
 
-  const x = (at: number) => ((at - start) / WEEK) * HISTORY_WIDTH;
+  const x = (at: number) => ((at - start) / (reset - start)) * HISTORY_WIDTH;
   // Remaining quota falls from 100% at the top to 0% at the bottom.
   const samples = points.map(({ at, usedPercent }) => ({ at, x: x(at), y: clampPercent(usedPercent) }));
   const first = samples[0];
@@ -307,4 +310,41 @@ export function usageHistoryGraph(item: RailUsageItem, now: number): UsageHistor
     nowX: Math.min(HISTORY_WIDTH, Math.max(0, x(now))),
     points: samples, path, estimate, gaps, area, lastDay,
   };
+}
+
+export function openCodeMonth(item: RailUsageItem) {
+  if (item.providerId !== "acp-opencode" || item.status !== "ok") return undefined;
+  return item.other.find(w => w.kind === "monthly" || /\bmonthly\b/i.test(w.label));
+}
+
+// OpenCode reports the next billing reset. Clamp the previous anniversary
+// to the last day of its month (e.g. March 31 -> February 28).
+export function billingStart(reset: number) {
+  const date = new Date(reset);
+  const day = date.getUTCDate();
+  date.setUTCDate(0);
+  date.setUTCDate(Math.min(day, date.getUTCDate()));
+  return date.getTime();
+}
+
+export function recordMonth(item: RailUsageItem, at: number, storage?: Pick<Storage, "getItem" | "setItem">) {
+  const window = openCodeMonth(item);
+  const reset = window && resetTime(window);
+  if (!window || !reset || !Number.isFinite(at) || at >= reset || at < billingStart(reset)) return [];
+  const key = "bb-plugin:duo-rail-plus:opencode-month";
+  let points: UsageSample[] = [];
+  try {
+    const saved = JSON.parse(storage?.getItem(key) ?? "null");
+    if (saved?.reset === reset && saved.plan === item.planLabel) {
+      points = z.array(usageSample).parse(saved.points).filter(p => p.at >= billingStart(reset) && p.at < at);
+    }
+  } catch { /* A missing or malformed cache starts a new series. */ }
+  const last = points.at(-1);
+  if (!last || at - last.at >= 10 * MINUTE || last.usedPercent !== window.usedPercent) {
+    points.push({at, usedPercent: window.usedPercent});
+    try {
+      storage?.setItem(key, JSON.stringify({reset, plan: item.planLabel, points: points.slice(-5000)}));
+    } catch { /* A full or blocked cache should not hide the graph. */ }
+  }
+  return points;
 }

@@ -2,6 +2,7 @@ import { defaults, paceColors } from "./pace-colors";
 import { describe, expect, it } from "vitest";
 import {
   formatCompactDuration,
+  billingStart, recordMonth, openCodeMonth,
   paceTick,
   paceLabels,
   normalizeTrackerUsage,
@@ -371,4 +372,24 @@ describe("model-scoped Antigravity weeks from older Weekly Usage versions", () =
     expect(normalizeWeeklyUsage(snapshot(now, { weekly: gemini })).items[0].history).toEqual(item.history);
     expect(normalizeWeeklyUsage(snapshot(now, { providerId: "claude-code" })).items[0].weekly).toBeNull();
   });
+});
+
+it("tracks the OpenCode monthly allowance separately and estimates only before the first reading", () => {
+  const reset = Date.parse("2027-03-31T06:00:00Z");
+  const start = Date.parse("2027-02-28T06:00:00Z");
+  expect(billingStart(reset)).toBe(start);
+  const month = { ...item.weekly!, kind:"custom", label:"Monthly", resetsAt:new Date(reset).toISOString(), usedPercent:45 };
+  const provider = {...item,providerId:"acp-opencode",other:[month]};
+  expect(openCodeMonth(provider)).toBe(month);
+  let saved = "";
+  const store = { getItem: () => saved, setItem: (_key:string, value:string) => {saved = value;} };
+  const at = (start + reset) / 2;
+  const history = recordMonth(provider,at,store);
+  expect(history).toEqual([{at, usedPercent:45}]);
+  const monthly = {...provider,weekly:month,history};
+  expect(usageRing(monthly,at,true)).toMatchObject({expectedRemaining:50,remaining:55,projected:90});
+  expect(usageHistoryGraph(monthly,at,true)).toMatchObject({kind:"ready",start,reset,estimate:expect.stringMatching(/^M0,0 L/)});
+  expect(recordMonth(provider,at+hour,store)).toHaveLength(2);
+  expect(recordMonth(provider,reset,store)).toHaveLength(0);
+  expect(recordMonth({...provider,planLabel:"Different plan"},at+2*hour,store)).toHaveLength(1);
 });

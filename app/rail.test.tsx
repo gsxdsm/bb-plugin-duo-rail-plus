@@ -693,3 +693,48 @@ it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", 
   expect(style.boxSizing).toBe("border-box");
   expect(style[side === "right" ? "paddingRight" : "paddingLeft"]).toBe("12px");
 });
+
+it.each([true, false])("selects by holding More and dragging without reopening the menu (compact %s)", async compact => {
+  setCompact(compact);
+  const slot = await renderRail({ sidebarThreads:{threads:[PIN_TARGET_THREAD, {...(PIN_TARGET_THREAD as object), id:"next",displayTitle:"Next",latestAttentionAt:4} as never]} });
+  const more = screen.getByRole("button",{name:"More"});
+  const pointer = {button:0,isPrimary:true,pointerId:77,pointerType:"touch",clientX:400,clientY:350};
+  vi.useFakeTimers();
+  try {
+    const hold = () => {
+      fireEvent.pointerDown(more,pointer);
+      act(() => vi.advanceTimersByTime(450));
+      return screen.getByRole("option",{name:"Next"});
+    };
+    hold();
+    fireEvent.pointerCancel(more,pointer);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(slot.inspection.navigateCalls).toHaveLength(0);
+    const row = hold();
+    row.getBoundingClientRect = () => new DOMRect(60,300,320,46);
+    const drag = {...pointer,clientX:180,clientY:320};
+    fireEvent.pointerMove(more,drag);
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    fireEvent.pointerUp(more,drag);
+    fireEvent.click(more,{detail:1});
+    expect(slot.inspection.navigateCalls).toEqual([expect.objectContaining({method:"toThread", threadId:"next"})]);
+    expect(screen.queryByText("Next")).toBeNull();
+  } finally { vi.useRealTimers(); }
+});
+
+it.each([true, false])("dismisses the composer keyboard on a quick More tap (compact %s)", async compact => {
+  setCompact(compact);
+  await renderRail();
+  const composer = document.body.appendChild(document.createElement("textarea"));
+  try {
+    composer.focus();
+    const blur = vi.spyOn(composer, "blur");
+    const more = screen.getByRole("button",{name:"More"});
+    const pointer = {button:0, isPrimary:true, pointerId:11, pointerType:"touch"};
+    fireEvent.pointerDown(more,pointer);
+    fireEvent.pointerUp(more,pointer);
+    fireEvent.click(more,{detail:1});
+    expect(blur).toHaveBeenCalled();
+    expect(await screen.findByText("Recent threads")).toBeTruthy();
+  } finally { composer.remove(); }
+});

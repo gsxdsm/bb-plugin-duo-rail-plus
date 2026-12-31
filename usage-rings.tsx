@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import {
   experimental_ProviderIcon as ProviderIcon,
+  experimental_Icon as Icon,
   experimental_useProviders,
   useSdk,
   useSettings,
@@ -19,6 +20,8 @@ import {
   hiddenProvidersSchema,
   normalizeTrackerUsage,
   normalizeWeeklyUsage,
+  openCodeMonth,
+  recordMonth,
   resetTime,
   ringArc,
   usageHistoryGraph,
@@ -191,6 +194,7 @@ export const usageRailCss = `
 type UsageSource = {
   pluginId: typeof WEEKLY | typeof TRACKER;
   snapshot: RailUsageSnapshot;
+  fetchedAt: number | null;
 };
 
 async function loadUsage(plugins: PluginBrowserBbSdk["plugins"], signal: AbortSignal, previous?: RailUsageSnapshot): Promise<UsageSource | null> {
@@ -198,7 +202,7 @@ async function loadUsage(plugins: PluginBrowserBbSdk["plugins"], signal: AbortSi
     const snapshot = await plugins.callRpc({
       pluginId: WEEKLY, method: "usage_snapshot", input: {}, outputSchema: weeklySnapshotSchema, signal,
     });
-    return { pluginId: WEEKLY, snapshot: normalizeWeeklyUsage(snapshot, previous) };
+    return { pluginId: WEEKLY, fetchedAt: snapshot.fetchedAt, snapshot: normalizeWeeklyUsage(snapshot, previous) };
   } catch (error) {
     if (signal.aborted || !usagePluginUnavailable(error)) throw error;
   }
@@ -208,7 +212,7 @@ async function loadUsage(plugins: PluginBrowserBbSdk["plugins"], signal: AbortSi
       plugins.callRpc({ pluginId: TRACKER, method: "getUsage", outputSchema: trackerUsageSchema, signal }),
       plugins.callRpc({ pluginId: TRACKER, method: "getPreferences", outputSchema: trackerPreferencesSchema, signal }),
     ]);
-    return { pluginId: TRACKER, snapshot: normalizeTrackerUsage(usage, preferences) };
+    return { pluginId: TRACKER, fetchedAt: Date.parse(usage.fetchedAt), snapshot: normalizeTrackerUsage(usage, preferences) };
   } catch (error) {
     if (signal.aborted || !usagePluginUnavailable(error)) throw error;
     return null;
@@ -234,6 +238,12 @@ function useUsage(active: boolean) {
     try {
       const next = await loadUsage(sdk.plugins, request.signal, previousWeekly.current);
       if (request.signal.aborted) return false;
+      const opencode = next?.snapshot.items.find(item => openCodeMonth(item));
+      if (opencode && next?.fetchedAt) {
+        let storage: Storage | undefined;
+        try { storage = window.localStorage; } catch { /* Storage disabled. */ }
+        opencode.monthlyHistory = recordMonth(opencode, next.fetchedAt, storage);
+      }
       previousWeekly.current = next?.pluginId === WEEKLY ? next.snapshot : undefined;
       setNow(Date.now());
       setSource(next);
@@ -306,6 +316,9 @@ function useUsage(active: boolean) {
 type ProviderEntry = ReturnType<typeof experimental_useProviders>["providers"][number];
 
 function ProviderMark({ item, entry }: { item: RailUsageItem; entry: ProviderEntry | undefined }) {
+  if (["muse", "muse-code", "acp-muse-code"].includes(item.providerId)) {
+    return <Icon name="provider-acp/registry-muse-code" fallback="provider-muse/muse" aria-hidden />;
+  }
   if (entry) return <ProviderIcon providerKind="agent" provider={entry} aria-hidden />;
   return <span aria-hidden>{(item.name ?? item.providerId).slice(0, 1).toUpperCase()}</span>;
 }
@@ -319,7 +332,7 @@ const fullDate = new Intl.DateTimeFormat(undefined, {
 });
 const dayLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-function UsageHistorySection({ graph, busy }: { graph: UsageHistoryGraph; busy: boolean }) {
+function UsageHistorySection({ graph, busy, period }: { graph: UsageHistoryGraph; busy: boolean; period: string }) {
   if (graph.kind === "hidden") return null;
   if (graph.kind !== "ready") return (
     <p className="bb-duo-usage-history-note" aria-busy={busy}>
@@ -333,7 +346,7 @@ function UsageHistorySection({ graph, busy }: { graph: UsageHistoryGraph; busy: 
     <div className="bb-duo-usage-history" aria-busy={busy}>
       <div className="bb-duo-usage-history-label">{points.length === 1 ? "Estimated since reset" : `History since ${clock.format(first.at)} · ${formatCompactDuration(last.at - first.at)}`}</div>
       <svg viewBox="-38 -19 326 143" role="img"
-        aria-label={`Weekly quota remaining: ${percent(100 - last.y)} against even pace.${graph.estimate || graph.gaps ? " Dotted segments are estimates." : ""}`}>
+        aria-label={`${period} quota remaining: ${percent(100 - last.y)} against even pace.${graph.estimate || graph.gaps ? " Dotted segments are estimates." : ""}`}>
         {[0, 50, 100].map(y => <g key={y}>
           <line y1={y} y2={y} x2={width} stroke="currentColor" opacity=".25" strokeDasharray={y === 50 ? "2 3" : undefined} />
           <text x="-5" y={y + 3} textAnchor="end">{100 - y}%</text>
@@ -361,7 +374,7 @@ function UsageHistorySection({ graph, busy }: { graph: UsageHistoryGraph; busy: 
         ))}
       </svg>
       <div className="bb-duo-usage-legend">
-        <span><i />Weekly left</span>
+        <span><i />{period} left</span>
         {(graph.estimate || graph.gaps) && <span><i style={{ borderTopStyle: "dotted" }} />Interpolated</span>}
         <span><i style={{ borderTop: "1px dashed currentColor" }} />Even pace</span>
         <span><b style={{ color: "var(--pace)" }}>●</b> First reading</span>
@@ -390,14 +403,18 @@ function UsageDetails({
     panel.current?.focus({ preventScroll: true });
   }, [item.providerId]);
 
-  const reading = usageRing(item, source.now);
+  const month = openCodeMonth(item);
+  const [showMonth, setShowMonth] = useState(false);
+  const monthly = !!month && (showMonth || !item.weekly);
+  const selected = monthly ? {...item, weekly: month, history: item.monthlyHistory ?? []} : item;
+  const reading = usageRing(selected, source.now, monthly);
   const labels = reading.window && reading.delta !== null ? paceLabels(reading.delta) : null;
-  const graph = usageHistoryGraph(item, source.now);
+  const graph = usageHistoryGraph(selected, source.now, monthly);
   const bottom = metrics.viewportTop + metrics.viewportHeight - Math.max(12, metrics.safeAreaBottom);
   const firstTop = metrics.viewportTop + 12;
   const panelTop = Math.max(firstTop, Math.min(top, bottom - 620));
   const safeEdge = metrics.railWidth + 12;
-  const secondary = [...item.scopedWeekly, ...item.other].filter((window) => window !== reading.window);
+  const secondary = [...(monthly && item.weekly ? [item.weekly] : []), ...item.scopedWeekly, ...item.other].filter((window) => window !== reading.window);
   return (
     <section
       ref={panel}
@@ -417,13 +434,20 @@ function UsageDetails({
     >
       <h2 id={`${id}-heading`}><ProviderMark item={item} entry={entry} />{name} usage</h2>
       {item.planLabel && <p>{item.planLabel}</p>}
+      {month && item.weekly && <div role="group" aria-label="Usage period" style={{display:"flex",gap:6}}>
+        {["Weekly", "Monthly"].map((label, index) => {
+          const chosen = monthly === (index === 1);
+          return <button key={label} type="button" aria-pressed={chosen} onClick={() => setShowMonth(index === 1)}
+            style={{flex:1, padding:8, borderRadius:9, fontWeight:600, background:chosen ? "var(--secondary)" : "transparent", color:chosen ? "var(--foreground)" : "var(--muted-foreground)"}}>{label}</button>;
+        })}
+      </div>}
       {reading.window ? (
         <>
           <p className="bb-duo-usage-history-label">{reading.window.label} · {100 - Math.round(reading.remaining)}% used</p>
           <div className="bb-duo-usage-headline">
             <strong>{reading.value}% left</strong>
-            {item.weekly && <span style={{ color: "var(--pace)" }}>{reading.pace.toLowerCase()}</span>}
-            <small>{reading.reset === null ? "Reset unavailable" : `Resets ${clock.format(reading.reset)} · in ${reading.countdown}`}</small>
+            {selected.weekly && <span style={{ color: "var(--pace)" }}>{reading.pace.toLowerCase()}</span>}
+            <small>{reading.reset === null ? "Reset unavailable" : `Resets ${monthly ? fullDate.format(reading.reset) : clock.format(reading.reset)} · in ${reading.countdown}`}</small>
           </div>
           <div className="bb-duo-usage-meter-row" aria-hidden>
             <div className="bb-duo-usage-meter">
@@ -444,7 +468,7 @@ function UsageDetails({
             {graph.kind === "ready" && graph.lastDay !== null &&
               <div><dt>Used last 24h</dt><dd>{graph.lastDay > 0 ? "+" : ""}{Number(graph.lastDay.toFixed(1))} pts</dd></div>}
           </dl>}
-          <UsageHistorySection graph={graph} busy={busy === "refresh"} />
+          <UsageHistorySection period={monthly ? "Monthly" : "Weekly"} graph={graph} busy={busy === "refresh"} />
         </>
       ) : <p>{reading.status}</p>}
       {item.status === "ok" && secondary.length > 0 && (
