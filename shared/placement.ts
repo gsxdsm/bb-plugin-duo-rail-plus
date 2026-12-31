@@ -105,7 +105,8 @@ export function railPlacement(input: PlacementInput): RailPlacement | null {
   const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * gap;
   if (column > available) {
     if (!input.options?.keyboardUp || available < MIN_TOUCH_TARGET) return null;
-    return { side, width, bottom, cameraGap, buttonSize, gap, scrollHeight: available };
+    const scrollHeight = Math.floor(available / buttonSize) * buttonSize;
+    return { side, width, bottom, cameraGap, buttonSize, gap, scrollHeight };
   }
   return { side, width, bottom: input.options?.below ? input.viewportHeight - cameraGap - column : bottom, cameraGap, buttonSize, gap };
 }

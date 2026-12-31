@@ -714,7 +714,7 @@ it("adds Expand to the saved layout in button mode only when missing", async () 
   expect(screen.queryByRole("button",{name:"Expand"})).toBeNull();
 });
 
-it.each(["left", "right"] as const)("uses ordinary rail buttons and aligns Restore with Wi-Fi on the %s", async side => {
+it.each(["left", "right"] as const)("places Restore at the bottom right of the %s rail", async side => {
   viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
@@ -729,7 +729,7 @@ it.each(["left", "right"] as const)("uses ordinary rail buttons and aligns Resto
   trigger.onclick = () => trigger.toggleAttribute("aria-expanded");
   document.body.append(trigger);
   const styles = document.createElement("style");
-  styles.textContent = `div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-${side}: 84px !important }`;
+  styles.textContent = `div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-${side}: 84px !important; padding-bottom: 34px !important }`;
   document.head.append(styles);
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   try {
@@ -748,9 +748,8 @@ it.each(["left", "right"] as const)("uses ordinary rail buttons and aligns Resto
     fireEvent.click(button("Expand"));
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe(side);
     const restore = button("Restore side rail");
-    const center = parseFloat(restore.style.left) + parseFloat(getComputedStyle(restore).width) / 2;
-    expect(center).toBe(side === "right" ? window.innerWidth - 48 : 48);
-    expect(button("Restore side rail").style.top).toBe("244px");
+    expect(parseFloat(restore.style.left) + 36).toBe((side === "right" ? window.innerWidth : 84) - 8);
+    expect(parseFloat(restore.style.top) + 36).toBe(window.innerHeight - 34 - 8);
     expect(getComputedStyle(button("Restore side rail")).boxShadow).toBe("none");
     fireEvent.click(button("Restore side rail"));
     expect(button("Expand")).toBeTruthy();
@@ -784,12 +783,24 @@ it.each([true, false])("hides only weekly usage during typing (folded %s)", asyn
   }
 });
 
-it("keeps shortcuts reachable by scrolling when the keyboard leaves less than four tap targets", async () => {
-  viewport.current = { insets: DUO, height: 370, keyboardUp: true };
+it.each(["above", "below"])("fits four buttons without a scroll indicator on the folded keyboard viewport (%s)", async foldedUsage => {
+  viewport.current = { insets: DUO, height: 374, keyboardUp: true };
+  await renderRail({settings:{scrollLane:true, foldedUsage}});
+  const rail = screen.getByTestId("duo-rail");
+  expect(rail.style.overflowY).toBe("");
+  const buttons = screen.getAllByRole("button");
+  expect(buttons).toHaveLength(4);
+  expect(buttons.reduce((sum, b) => sum + parseFloat(b.style.height), 3 * parseFloat(rail.style.gap))).toBeLessThanOrEqual(374 - 175 - 8);
+  expect(screen.queryByTestId("duo-rail-scroll-track")).toBeNull();
+  expect(screen.queryByTestId("duo-rail-scroll-thumb")).toBeNull();
+});
+
+it("shows whole targets when the keyboard leaves less than four tap targets", async () => {
+  viewport.current = { insets: DUO, height: 336, keyboardUp: true };
   await renderRail();
   const rail = screen.getByTestId("duo-rail");
   expect(rail.style.overflowY).toBe("auto");
-  expect(rail.style.maxHeight).toBe("153px");
+  expect(rail.style.maxHeight).toBe("132px");
   expect(screen.getByRole("button", { name: "More" }).style.flexShrink).toBe("0");
 });
 

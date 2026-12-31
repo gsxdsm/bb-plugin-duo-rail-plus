@@ -23,7 +23,7 @@
 // expand/restore controls send `set-rail-expanded`, the app turns the vertical
 // bar off (status bar to the top, rail inset removed) or back on, and the CSS
 // expansion is not used. The plugin keeps the rail side while the inset is
-// gone, shows Restore in the top band, and restores native on Off or unload.
+// gone and restores native on unload.
 import { useEffect, useSyncExternalStore } from "react";
 import {
   definePluginApp,
@@ -33,16 +33,13 @@ import {
   computeTopRow,
   isIOSWebKit,
   isUnfoldedWindow,
-  stepKeyboardFreeze,
   reachesStatus,
   planPanelToggle,
   planTopRowHeaders,
   statusBottom,
   NativeRailController,
-  placeRestoreInTopBand,
   resolveRailSide,
   statusRegionStart,
-  statusStartX,
   topBandStatusOcclusions,
   supportsNativeRailExpansion,
   type Rect,
@@ -52,7 +49,6 @@ import {
   viewportWithoutFocusZoom,
 } from "./rail-logic";
 import { usageRailCss } from "./usage-rings";
-import { railShift } from "./shared/plus";
 
 type Mode = "auto" | "manual" | "off";
 
@@ -106,12 +102,8 @@ const VAR_ROW_OFFSET = "--bb-duo-top-row-offset";
 /** Marks bb panels on the right that reach the status region; they start below it. */
 const ATTR_STATUS_CLEAR = "data-bb-duo-status-clear";
 const VAR_STATUS_BOTTOM = "--bb-duo-status-bottom";
-/** Reserve header space when Restore sits beside bb's sidebar toggle. */
-const ATTR_LEFT_SLOT = "data-bb-duo-left-slot";
 /** The rail's scrolling list, shortened so Restore has a free slot above Settings. */
 const ATTR_RAIL_ROOM = "data-bb-duo-rail-room";
-const VAR_ROW_PAD_LEFT = "--bb-duo-row-pad-left";
-/** Restore in the top row matches bb's header icon buttons. */
 const ROW_TOGGLE_SIZE = 36;
 const SETTINGS_GAP = 24;
 
@@ -366,7 +358,6 @@ ${ON("left")} .bb-duo-cap { display: block; left: 0; width: env(safe-area-inset-
   touch-action: manipulation;
 }
 .bb-duo-toggle[hidden] { display: none !important; }
-.bb-duo-toggle[data-overlapping] { visibility: hidden !important; pointer-events: none !important; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
 body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-cap, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
@@ -392,7 +383,6 @@ html[${ATTR_TOP_ROW}] [data-testid="app-sidebar-trigger-overlay"] { top: var(${V
 /* A panel on the right that reaches the status bar (e.g. Taskboard) starts
    below it; the chat and sidebar keep the top. */
 html[${ATTR_TOP_ROW}] [${ATTR_STATUS_CLEAR}] { padding-top: var(${VAR_STATUS_BOTTOM}, 0px) !important; }
-html[${ATTR_LEFT_SLOT}] [data-testid="app-page-header-content-row"] { padding-left: var(${VAR_ROW_PAD_LEFT}) !important; }
 [${ATTR_RAIL_ROOM}] { margin-bottom: ${ROW_TOGGLE_SIZE + SETTINGS_GAP}px !important; }
 [${ATTR_RAIL_ROOM}="usage"] { margin-bottom: calc(${ROW_TOGGLE_SIZE + SETTINGS_GAP}px + min(30dvh, 232px)) !important; }
 header[${ATTR_TOP_ROW_HEADER}="full"] {
@@ -650,15 +640,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   };
 
 
-
-  const restoreSitsBesideSidebar = () => {
-    const trigger = document.querySelector<HTMLElement>(
-      '[data-testid="app-sidebar-trigger-overlay"] [data-sidebar="trigger"]',
-    );
-    const box = trigger?.getBoundingClientRect();
-    return !!box && box.width > 0;
-  };
-
   /**
    * The unfolded top row's geometry, or null when it does not apply: not
    * unfolded (screen size, so the keyboard can't flip it), not expanded
@@ -722,7 +703,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       headers: measures,
       statusStart,
       band,
-      restoreInRow: railSpot === null && !restoreSitsBesideSidebar(),
+      restoreInRow: false,
       restoreSize: ROW_TOGGLE_SIZE,
       headerPad,
       viewportWidth: window.innerWidth,
@@ -748,7 +729,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     };
   };
 
-  let lastTopRow: ReturnType<typeof topRowGeometry> = null;
 
   const placePanelToggle = (s: DuoState, active: boolean) => {
     const el = document.querySelector<HTMLElement>('[data-testid="split-workspace-panel-toggle"]');
@@ -846,163 +826,29 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     }
   };
 
-  // While typing, Restore stays where it was: the keyboard shrinks the window
-  // (and bb's sidebar footer), which would otherwise move it.
-  let keyboardBaseline: { width: number; height: number } | null = null;
-  let lastTogglePos: { left: string; top: string } | null = null;
-  const editableFocused = () => {
-    const el = document.activeElement as HTMLElement | null;
-    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-  };
-  const keyboardUp = () => {
-    const step = stepKeyboardFreeze({
-      baseline: keyboardBaseline,
-      now: { width: window.innerWidth, height: window.innerHeight },
-      editableFocused: editableFocused(),
-    });
-    keyboardBaseline = step.baseline;
-    return step.frozen;
-  };
-  const holdToggleWhileTyping = () => {
-    if (keyboardUp() && lastTogglePos) {
-      toggle.style.left = lastTogglePos.left;
-      toggle.style.top = lastTogglePos.top;
-      // The shrinking sidebar can slide its controls (Settings) under the
-      // frozen button. Rather than move, step aside until the keyboard closes,
-      // so a tap meant for them can't collapse the expansion.
-      toggle.toggleAttribute("data-overlapping", overlapsSidebarControl());
-    } else {
-      toggle.removeAttribute("data-overlapping");
-      lastTogglePos = { left: toggle.style.left, top: toggle.style.top };
-    }
-  };
-  const overlapsSidebarControl = () => {
-    const left = parseFloat(toggle.style.left) || 0;
-    const top = parseFloat(toggle.style.top) || 0;
-    const size = toggle.getBoundingClientRect().width || ROW_TOGGLE_SIZE;
-    return Array.from(
-      document.querySelectorAll<HTMLElement>('[data-sidebar="sidebar"] button, [data-sidebar="sidebar"] a'),
-    ).some((el) => {
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.left < left + size && r.right > left && r.top < top + size && r.bottom > top;
-    });
-  };
-
   const placeToggle = (s: DuoState) => {
-    if (toggle.hidden) {
-      clearLeftSlot();
+    if (toggle.hidden || !s.railSide) {
       clearRailRoom();
-      lastTogglePos = null;
-      toggle.removeAttribute("data-overlapping");
       return;
     }
-    placeToggleNow(s);
-    holdToggleWhileTyping();
-  };
-
-  const placeToggleNow = (s: DuoState) => {
-
-    if (s.railSide === null) {
-      clearLeftSlot();
-      clearRailRoom();
-    }
-    if (!s.nativeExpanded) clearRailRoom();
-    if (s.railSide === null) return;
-    const probeStyle = getComputedStyle(probe);
-    if (s.nativeExpanded) {
-      // The status bar is at the top now. Restore goes right next to the
-      // time: from the app's top bar guide, or a conservative estimate.
-      const insetTop = parseFloat(probeStyle.paddingTop) || 0;
-      const statusStart = statusStartX({
-        layout: s.windowLayout,
-        bandHeight: Math.max(insetTop, chromeRowHeightPx(root)),
-        viewportWidth: window.innerWidth,
-      });
-      const row = root.hasAttribute(ATTR_TOP_ROW) ? lastTopRow : null;
-      if (row) {
-        root.style.setProperty(VAR_ROW_HEIGHT, `${row.rowHeight}px`);
-        root.style.removeProperty(VAR_ROW_RESERVE);
-        root.style.removeProperty(VAR_TITLE_WIDTH);
-        root.style.setProperty(VAR_SPLIT_HEIGHT, `${row.splitHeight}px`);
-        root.style.setProperty(VAR_ROW_OFFSET, `${row.rowOffset}px`);
-        const slot = leftRailSpot(s) ? null : slotBesideSidebarToggle();
-        if (slot) {
-          toggle.style.left = `${slot.left}px`;
-          toggle.style.top = `${Math.max(0, slot.top - 4)}px`;
-          return;
-        }
-        clearLeftSlot();
-        toggle.style.left = `${row.toggle.left}px`;
-        toggle.style.top = `${Math.max(0, row.toggle.top - 4)}px`;
-        return;
-      }
-      const railSpot = leftRailSpot(s);
-      if (railSpot) {
-        clearLeftSlot();
-        toggle.style.left = `${railSpot.left}px`;
-        toggle.style.top = `${railSpot.top}px`;
-        return;
-      }
-      clearRailRoom();
-      if (isUnfoldedWindow(window, s.windowLayout)) {
-        // Unfolded but compact (no docked rail): beside bb's sidebar toggle.
-        const slot = slotBesideSidebarToggle();
-        if (slot) {
-          toggle.style.left = `${slot.left}px`;
-          toggle.style.top = `${Math.max(0, slot.top - 4)}px`;
-          return;
-        }
-      }
-      clearLeftSlot();
-      // Folded: the band's upper-left corner, clear of the rounded corner,
-      // the time on the right and bb's sidebar toggle below the band.
-      void statusStart;
-      const spot = placeRestoreInTopBand({
-        insetTop,
-        viewportWidth: window.innerWidth,
-        occlusions: s.windowLayout?.occlusions ?? [],
-        size: ROW_TOGGLE_SIZE,
-        margin: 16,
-        chromeRowHeight: chromeRowHeightPx(root),
-        statusStart: null,
-      });
-
-      toggle.style.left = `${spot.left}px`;
-      toggle.style.top = `${spot.top}px`;
+    // A docked native sidebar already has a dedicated bottom slot above Settings.
+    const dock = leftRailSpot(s);
+    if (dock) {
+      toggle.style.left = `${dock.left}px`;
+      toggle.style.top = `${dock.top}px`;
       return;
     }
-    clearLeftSlot();
-    const rail = parseFloat(s.railSide === "right" ? probeStyle.paddingRight : probeStyle.paddingLeft) || 0;
-    // The status gauge sits inward of the safe-area midpoint on either edge.
-    const inset = rail / 2 + railShift(rail, TOGGLE_SIZE);
-    const center = s.railSide === "right" ? window.innerWidth - inset : inset;
-    toggle.style.left = `${Math.max(4, Math.min(center - TOGGLE_SIZE / 2, window.innerWidth - TOGGLE_SIZE - 4))}px`;
-    toggle.style.top = `${Math.max(parseFloat(probeStyle.paddingTop) || 0, railBlockHeight(s)) + 4}px`;
-  };
-
-  /** The slot right of bb's sidebar toggle, reserving room in the header row. */
-  const slotBesideSidebarToggle = () => {
-    const trigger = document.querySelector<HTMLElement>(
-      '[data-testid="app-sidebar-trigger-overlay"] [data-sidebar="trigger"]',
-    );
-    const row = document.querySelector<HTMLElement>('[data-testid="app-page-header-content-row"]');
-    const t = trigger?.getBoundingClientRect();
-    if (!t || t.width <= 0 || !row) return null;
-    if (!root.hasAttribute(ATTR_LEFT_SLOT)) {
-      // bb's own left padding (room for its toggle), read before we change it.
-      const base = parseFloat(getComputedStyle(row).paddingLeft) || 0;
-      root.style.setProperty(VAR_ROW_PAD_LEFT, `${Math.round(base + ROW_TOGGLE_SIZE + 4)}px`);
-      root.setAttribute(ATTR_LEFT_SLOT, "");
-    }
-    return {
-      left: Math.round(t.right + 4),
-      top: Math.round(t.top + (t.height - ROW_TOGGLE_SIZE) / 2),
-    };
-  };
-
-  const clearLeftSlot = () => {
-    root.removeAttribute(ATTR_LEFT_SLOT);
-    root.style.removeProperty(VAR_ROW_PAD_LEFT);
+    clearRailRoom();
+    const insets = getComputedStyle(probe);
+    const visual = window.visualViewport;
+    const visibleBottom = Math.min(window.innerHeight,
+      visual ? visual.offsetTop + visual.height : window.innerHeight);
+    const safeBottom = window.innerHeight - (parseFloat(insets.paddingBottom) || 0);
+    const leftRail = s.railSide === "left" && !s.nativeExpanded;
+    const right = leftRail ? parseFloat(insets.paddingLeft) || window.innerWidth : window.innerWidth;
+    const gap = 8;
+    toggle.style.left = `${Math.max(0, right - TOGGLE_SIZE - gap)}px`;
+    toggle.style.top = `${Math.max(0, Math.min(visibleBottom, safeBottom) - TOGGLE_SIZE - gap)}px`;
   };
 
   const measureUsageRail = () => {
@@ -1057,7 +903,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     root.style.setProperty(VAR_SIDE, `${s.sideInset}px`);
     const topRow = topRowGeometry(s);
     if (topRow) {
-      lastTopRow = topRow;
       root.setAttribute(ATTR_TOP_ROW, "");
       root.style.setProperty(VAR_ROW_HEIGHT, `${topRow.rowHeight}px`);
       root.style.setProperty(VAR_SPLIT_HEIGHT, `${topRow.splitHeight}px`);
@@ -1074,7 +919,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       }
       placePanelToggle(s, true);
     } else {
-      lastTopRow = null;
       clearTopRow();
     }
     clearPanelsFromStatus(s, topRow !== null);
@@ -1131,7 +975,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   window.addEventListener("resize", measure, { signal });
   window.addEventListener("orientationchange", measure, { signal });
   window.visualViewport?.addEventListener("resize", measure, { signal });
-  window.visualViewport?.addEventListener("scroll", measureUsageRail, { signal });
+  window.visualViewport?.addEventListener("scroll", measure, { signal });
 
   // The probe is padded by the safe-area insets, so its border box changes
   // whenever they do: when the app turns the vertical bar on or off, also while
@@ -1263,7 +1107,6 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     root.style.removeProperty(VAR_SIDE);
     clearTopRow();
     clearPanelsFromStatus(getState(), false);
-    clearLeftSlot();
     clearRailRoom();
   };
 }

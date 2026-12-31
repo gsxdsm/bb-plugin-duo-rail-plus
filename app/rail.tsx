@@ -75,6 +75,7 @@ export function railStyle(placement: RailPlacement, covered: boolean, topAnchore
     gap: placement.gap,
     ...(placement.scrollHeight ? {
       maxHeight: placement.scrollHeight, overflowY: "auto", overscrollBehavior: "contain", scrollbarWidth: "none",
+      scrollSnapType: "y mandatory",
     } : {}),
     // The column's gaps let taps through; only the buttons take them.
     pointerEvents: "none",
@@ -99,7 +100,7 @@ const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(function RailB
       // button (a thread action with no thread open) still takes the pointer, so a tap on it does nothing
       // rather than fall through to the page under the rail.
       className={cn("pointer-events-auto disabled:pointer-events-auto disabled:cursor-default rounded-full p-0 text-foreground/80 active:bg-state-active [&_[data-icon-root]]:size-[22px] [&_svg]:size-[22px]", className)}
-      style={{ ...style, width: size, height: size, flexShrink: 0 }}
+      style={{ ...style, width: size, height: size, flexShrink: 0, scrollSnapAlign: "start" }}
     >
       {children}
     </Button>
@@ -361,7 +362,8 @@ export function DuoRail() {
     options: {...options, below: options.show && options.below, keyboardUp: viewport.keyboardUp},
     insets: viewport.keyboardUp ? {
       ...viewport.insets,
-      bottom: Math.max(viewport.insets.bottom, viewport.height - (viewport.visibleBottom ?? viewport.height)),
+      // The keyboard covers the home indicator. Reserve only the obscured viewport.
+      bottom: Math.max(0, viewport.height - (viewport.visibleBottom ?? viewport.height)),
     } : viewport.insets,
     viewportHeight: viewport.height,
     cameraClearance: clearance,
@@ -386,7 +388,7 @@ export function DuoRail() {
   }, []);
   const showDebug = (settings.values?.[DEBUG_SETTING] ?? DEFAULT_SHOW_DEBUG) === true;
   const laneOn = (settings.values?.[SCROLL_LANE_SETTING] ?? DEFAULT_SCROLL_LANE) === true;
-  const lane = laneOn ? laneGeometry(placement, buttons.length, viewport.height) : null;
+  const lane = laneOn && !viewport.keyboardUp ? laneGeometry(placement, buttons.length, viewport.height) : null;
   const column = placement ? buttons.length * placement.buttonSize + (buttons.length - 1) * placement.gap : 0;
   const top = placement && options.below ? placement.cameraGap + column : clearance - 12;
   const bottom = placement && !options.below ? placement.bottom + column + 8 : viewport.insets.bottom + options.margin;
@@ -394,7 +396,7 @@ export function DuoRail() {
   const shift = options.show ? railShift(width, Math.max(options.ringSize, placement?.buttonSize ?? 0)) : 0;
   const inset = width / 2 + shift;
   // Keep the scroll indicator in the outside gutter, away from the gauge and rings.
-  const gutter = options.show && !viewport.keyboardUp
+  const gutter = options.show
     ? inset - Math.max(44, options.ringSize) / 2
     : undefined;
   const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
