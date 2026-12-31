@@ -109,7 +109,7 @@ afterEach(() => {
 });
 
 describe("the rail", () => {
-  it("stands Back, New thread and More on the bottom of the folded Duo's strip, clear of the home indicator", async () => {
+  it("stands Back, New thread, Expand and More on the bottom of the folded Duo's strip, clear of the home indicator", async () => {
     await renderRail();
     const rail = screen.getByTestId("duo-rail");
     expect(rail.dataset.side).toBe("right");
@@ -117,7 +117,7 @@ describe("the rail", () => {
     expect(rail.style.top).toBe("");
     expect(rail.style.right).toBe("0px");
     expect(rail.style.width).toBe("84px");
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Back", "New thread", "More"]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Back", "New thread", "Expand", "More"]);
   });
 
   it("lets taps through everywhere but its buttons", async () => {
@@ -130,8 +130,8 @@ describe("the rail", () => {
     await renderRail({ settings: { cameraClearance: 235 } });
     expect(screen.getByTestId("duo-rail").style.bottom).toBe(`${34 + BOTTOM_MARGIN}px`);
     cleanup();
-    // Three buttons stand from 678 − 42 − 156 = 480 pt down: a gap of 481 leaves them no room.
-    await renderRail({ settings: { cameraClearance: 481 } });
+    // Four buttons stand from 678 − 42 − 210 = 426 pt down.
+    await renderRail({ settings: { cameraClearance: 427 } });
     expect(screen.queryByTestId("duo-rail")).toBeNull();
   });
 
@@ -194,7 +194,7 @@ describe("the rail", () => {
 
   it("draws the default buttons when the server could not read the stored layout", async () => {
     await renderRail({ stored: { layout: defaultLayout(), problem: "The saved layout could not be read" } });
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Back", "New thread", "More"]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Back", "New thread", "Expand", "More"]);
   });
 
   it("opens a URL, a thread, a project and a new thread in a chosen project", async () => {

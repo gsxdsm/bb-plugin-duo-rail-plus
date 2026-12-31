@@ -93,7 +93,12 @@ export function railPlacement(input: PlacementInput): RailPlacement | null {
   const buttonSize = Math.min(input.options?.size ?? BUTTON_SIZE, width);
   const cameraGap = normalizeClearance(input.cameraClearance, input.defaultClearance);
   const bottom = input.insets.bottom + (input.options?.margin ?? BOTTOM_MARGIN);
-  const gap = input.options?.gap ?? BUTTON_GAP;
+  // When the keyboard shortens a top-pinned rail, tighten spacing before hiding the buttons.
+  const preferredGap = input.options?.gap ?? BUTTON_GAP;
+  const spare = input.viewportHeight - bottom - cameraGap - input.buttonCount * buttonSize;
+  const gap = input.options?.below && input.buttonCount > 1
+    ? Math.min(preferredGap, Math.max(0, Math.floor(spare / (input.buttonCount - 1))))
+    : preferredGap;
   const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * gap;
   // Between the camera gap and the home indicator, or not at all: a cut-off button is worse than none.
   if (input.viewportHeight - bottom - column < cameraGap) return null;

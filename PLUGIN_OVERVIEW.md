@@ -2,7 +2,7 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 ## Set up your rail
 
-In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread and More. Remove every button on a display for a rings-only layout.
+In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread, Expand and More. Remove every button on a display for a rings-only layout.
 
 Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. The Recent threads count sets how many rows are visible. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
 
@@ -22,6 +22,6 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 ## Chat expansion
 
-Under **Buttons**, add **Expand chat** or **Toggle sidebar** to either display or a menu. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
+Expand is on both displays by default. To add it to a custom layout, open **Buttons**, choose **Add button**, then select **Expand chat** as the action. You can also add **Toggle sidebar**. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
 
 Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.

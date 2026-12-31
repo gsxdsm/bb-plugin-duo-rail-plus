@@ -138,7 +138,7 @@ const labels = () => within(screen.getByRole("list", { name: "Buttons" })).getAl
 describe("the button editor", () => {
   it("shows the default buttons, saved", async () => {
     await renderEditor();
-    expect(labels()).toEqual(["Back", "New thread", "More"]);
+    expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
     expect(screen.getByText(/Saved\./)).toBeTruthy();
   });
@@ -147,11 +147,11 @@ describe("the button editor", () => {
     const { layoutSet } = await renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Move New thread up" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove More" }));
-    expect(labels()).toEqual(["New thread", "Back"]);
+    expect(labels()).toEqual(["New thread", "Back", "Expand"]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(layoutSet).toHaveBeenCalledOnce());
     const layout = saved(layoutSet);
-    expect(layout.folded.buttons.map((button) => button.label)).toEqual(["New thread", "Back"]);
+    expect(layout.folded.buttons.map((button) => button.label)).toEqual(["New thread", "Back", "Expand"]);
     // The other display is untouched.
     expect(layout.unfolded).toEqual(defaultLayout().unfolded);
   });
@@ -161,10 +161,25 @@ describe("the button editor", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Unfolded" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove Back" }));
     fireEvent.click(screen.getByRole("tab", { name: "Folded" }));
-    expect(labels()).toEqual(["Back", "New thread", "More"]);
+    expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(layoutSet).toHaveBeenCalledOnce());
-    expect(saved(layoutSet).unfolded.buttons.map((button) => button.label)).toEqual(["New thread", "More"]);
+    expect(saved(layoutSet).unfolded.buttons.map((button) => button.label)).toEqual(["New thread", "Expand", "More"]);
+  });
+
+  it("can add Expand chat to a previously saved three-button rail", async () => {
+    const layout = defaultLayout();
+    layout.folded.buttons = layout.folded.buttons.filter(button => button.action.kind !== "expand");
+    const { layoutSet } = await renderEditor({ layout });
+    fireEvent.click(screen.getByRole("button", { name: "Add button" }));
+    const action = screen.getByLabelText("Action");
+    expect(within(action).getByRole("option", { name: "Expand chat" })).toBeTruthy();
+    fireEvent.change(action, { target: { value: "expand" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(layoutSet).toHaveBeenCalledOnce());
+    expect(saved(layoutSet).folded.buttons.at(-1)).toMatchObject({
+      label: "Expand", icon: "Maximize2", action: { kind: "expand" },
+    });
   });
 
   it("opens a new button for editing, with its name ready to type", async () => {
@@ -364,7 +379,7 @@ describe("the button editor", () => {
     fireEvent.change(within(added).getByLabelText("Command, after bb"), { target: { value: `herald say "hello there"` } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(layoutSet).toHaveBeenCalledOnce());
-    const more = saved(layoutSet).folded.buttons[2]?.action;
+    const more = saved(layoutSet).folded.buttons.find(button => button.action.kind === "menu")?.action;
     expect(more?.kind === "menu" && more.items.map((item) => item.action)).toEqual([
       { kind: "recentThreads", count: 5 },
       { kind: "forward" },
@@ -432,10 +447,10 @@ describe("the button editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy the unfolded buttons" }));
     expect(labels()).toEqual(["Forward"]);
     fireEvent.click(screen.getByRole("button", { name: "Back to the default buttons" }));
-    expect(labels()).toEqual(["Back", "New thread", "More"]);
+    expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
     fireEvent.click(screen.getByRole("button", { name: "Copy the unfolded buttons" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-    expect(labels()).toEqual(["Back", "New thread", "More"]);
+    expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
   });
 
   it("shows the saved command again after Discard, not what was typed", async () => {
@@ -528,7 +543,7 @@ describe("the button editor", () => {
   it("says when the saved layout could not be read", async () => {
     await renderEditor({ layout: defaultLayout(), problem: "The saved layout could not be read, so the rail shows the default: bad version" });
     expect(screen.getByRole("alert").textContent).toContain("could not be read");
-    expect(labels()).toEqual(["Back", "New thread", "More"]);
+    expect(labels()).toEqual(["Back", "New thread", "Expand", "More"]);
   });
 });
 

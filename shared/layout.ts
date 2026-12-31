@@ -128,10 +128,11 @@ export const layoutSchema = z.object({
 });
 export type Layout = z.infer<typeof layoutSchema>;
 
-/** Today's set, on both displays: Back, New thread, and More with the recent threads, Forward and Reload. */
+/** Initial shortcuts for both displays. */
 export const DEFAULT_BUTTONS: readonly RailButton[] = [
   { id: "back", label: "Back", icon: "ArrowLeft", action: { kind: "back" } },
   { id: "new-thread", label: "New thread", icon: NEW_THREAD_ICON, action: { kind: "newThread", projectId: null } },
+  { id: "expand", label: "Expand", icon: "Maximize2", action: { kind: "expand" } },
   {
     id: "more",
     label: "More",

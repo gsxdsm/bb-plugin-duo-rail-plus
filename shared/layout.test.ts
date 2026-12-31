@@ -20,12 +20,12 @@ const withFolded = (buttons: unknown[]): string => JSON.stringify({ version: 1, 
 const back: RailButton = { id: "back", label: "Back", icon: "ArrowLeft", action: { kind: "back" } };
 
 describe("the default layout", () => {
-  it("is today's set on both displays: Back, New thread, More", () => {
+  it("includes Expand on both displays", () => {
     const layout = defaultLayout();
     for (const display of ["folded", "unfolded"] as const) {
-      expect(layout[display].buttons.map((button) => button.label)).toEqual(["Back", "New thread", "More"]);
+      expect(layout[display].buttons.map((button) => button.label)).toEqual(["Back", "New thread", "Expand", "More"]);
     }
-    const more = layout.folded.buttons[2]?.action;
+    const more = layout.folded.buttons.find(button => button.action.kind === "menu")?.action;
     expect(more?.kind === "menu" && more.items.map((item) => item.action.kind)).toEqual(["recentThreads", "forward", "reload"]);
   });
 
@@ -37,8 +37,8 @@ describe("the default layout", () => {
   it("gives each display its own copy", () => {
     const layout = defaultLayout();
     layout.folded.buttons.pop();
-    expect(layout.unfolded.buttons).toHaveLength(3);
-    expect(DEFAULT_BUTTONS).toHaveLength(3);
+    expect(layout.unfolded.buttons).toHaveLength(4);
+    expect(DEFAULT_BUTTONS).toHaveLength(4);
   });
 });
 

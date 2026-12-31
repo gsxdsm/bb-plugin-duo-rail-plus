@@ -817,7 +817,7 @@ export function ButtonsEditor() {
         {display === "folded"
           ? "The buttons on the folded cover screen, top to bottom."
           : "The buttons on the unfolded display, top to bottom."}{" "}
-        bb's sidebar drawer and its command palette are not offered: bb gives plugins no way to open them.
+        To add Expand, choose Add button, then select Expand chat under Action.
       </p>
       {stored.problem !== null && draft === null && (
         <p role="alert" className="text-xs text-destructive">

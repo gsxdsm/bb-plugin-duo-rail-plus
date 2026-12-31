@@ -4,7 +4,7 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 ## Set up your rail
 
-In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread and More. Remove every button on a display for a rings-only layout.
+In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread, Expand and More. Remove every button on a display for a rings-only layout.
 
 Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. The Recent threads count sets how many rows are visible. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
 
@@ -24,7 +24,7 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 ## Chat expansion
 
-Under **Buttons**, add **Expand chat** or **Toggle sidebar** to either display or a menu. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
+Expand is on both displays by default. To add it to a custom layout, open **Buttons**, choose **Add button**, then select **Expand chat** as the action. You can also add **Toggle sidebar**. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
 
 Expand hides the rail and leaves **Restore side rail** available. With expansion off, the button expands chat for this session. Manual remembers your choice on this device. Auto expands by default.
 
@@ -37,7 +37,7 @@ buttons. A new button opens ready to edit; give it a symbol and an action, and a
 out by VoiceOver). Until you type a name of your own, a button is named after what you pick: the thread,
 the project, the sidebar page, the thread-menu action or the command. **Save** stores the layout in Duo Rail Plus's own storage
 on the bb server, so every device you use bb on follows it. **Copy the … buttons** copies the other
-display's list; **Back to the default buttons** restores Back, New thread and More.
+display's list; **Back to the default buttons** restores Back, New thread, Expand and More.
 
 The symbol shows right of the name. Press it to pick another from the 181 bb draws: bb's New thread
 glyph and every icon bb's own app has, in a small popover (a sheet on a phone). Type in its search box to
