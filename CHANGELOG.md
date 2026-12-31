@@ -1,3 +1,7 @@
+# Duo Rail Plus 1.3.2
+
+- Show the thread status dot only on the three-dots button by default. Turn it on for other buttons in Buttons.
+
 # Duo Rail Plus 1.3.1
 
 - Show the rail scrollbar only while the thread scrolls.

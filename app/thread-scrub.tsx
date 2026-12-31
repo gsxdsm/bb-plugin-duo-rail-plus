@@ -20,7 +20,7 @@ export function useButtonHold(button: RailButton | undefined, side: RailSide | "
   const count = action === "recentThreads" ? popupRows.safeParse(values?.popupRows).data ?? DEFAULT_POPUP_ROWS : 0;
   const { threads } = experimental_useSidebarThreads();
   const { threadId } = useBbContext();
-  const showStatus = button?.showStatus ?? action === "recentThreads";
+  const showStatus = button?.showStatus ?? button?.icon === "MoreHorizontal";
   const status = useMemo(() => {
     if (!showStatus) return null;
     let unread = false;

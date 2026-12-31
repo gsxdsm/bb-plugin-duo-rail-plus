@@ -586,7 +586,7 @@ function EntryEditor<T extends Entry>({
         <Field label="Thread status dot" hint="Amber means a thread needs you. Green means unread.">
           {(id) => <Select id={id} value={String((entry as RailButton).showStatus ?? "")}
             onChange={event => onChange({...entry, showStatus: event.target.value === "" ? undefined : event.target.value === "true"})}>
-            <option value="">Automatic (recent threads on hold)</option>
+            <option value="">Automatic (three-dots button only)</option>
             <option value="true">On</option>
             <option value="false">Off</option>
           </Select>}

@@ -1000,12 +1000,19 @@ async function verifySwitcherHold(button: HTMLElement, check?: () => void) {
   } finally { vi.useRealTimers(); }
 }
 
+it("shows the thread dot only on More by default", async () => {
+  await renderRail({sidebarThreads:{threads:[{...(PIN_TARGET_THREAD as object),id:"other",
+    isUnread:true, isHidden:false, isArchived:false} as typeof PIN_TARGET_THREAD]}});
+  const dotted = Array.from(document.querySelectorAll("[data-thread-status]")).map(dot => dot.closest("button"));
+  expect(dotted).toEqual([screen.getByRole("button",{name:"More"})]);
+});
+
 it("defaults Expand to the switcher and prioritizes needs-you dots with per-button overrides", async () => {
   const threads = [true,false].map((pending,i) => ({...(PIN_TARGET_THREAD as object),id:"other-"+i,
     isUnread:true, hasPendingInteraction:pending, isHidden:false, isArchived:false} as typeof PIN_TARGET_THREAD));
   await renderRail({sidebarThreads:{threads}, stored:layout([
     {...DEFAULT_BUTTONS[0],holdAction:"none",showStatus:true},
-    {...DEFAULT_BUTTONS[1],showStatus:false}, DEFAULT_BUTTONS[2],
+    {...DEFAULT_BUTTONS[1],showStatus:false}, {...DEFAULT_BUTTONS[2],showStatus:true},
   ])});
   const dot = (name:string) => screen.getByRole("button",{name}).querySelector("[data-thread-status]");
   expect(dot("Back")?.getAttribute("data-thread-status")).toBe("Needs you");
