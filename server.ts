@@ -2,7 +2,7 @@
 // plugin's own storage, behind the RPCs the rail and the Buttons editor use (shared/contract.ts). The
 // rail itself is the app overlay in app.tsx, and the editor a settings section there.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { DEFAULT_HOLD_MS, holdDuration } from "./shared/plus";
+import { DEFAULT_HOLD_MS, holdDuration, legacyIds } from "./shared/plus";
 import { defaults, hexColor } from "./pace-colors";
 import { z } from "zod";
 
@@ -14,7 +14,7 @@ import { createLayoutStore, LEGACY_LAYOUT_SETTING } from "./server/layout-store"
 const clearance = z.number().int().min(0).max(MAX_CAMERA_CLEARANCE);
 
 export default async function plugin(bb: BbPluginApi) {
-  bb.settings.define({
+  const settings = bb.settings.define({
     mode: {
       type: "select",
       label: "Expand chat into the side rail",
@@ -77,8 +77,8 @@ export default async function plugin(bb: BbPluginApi) {
     bottomMargin: { type: "number", label: "Bottom margin (pt)", default: 8, experimental_schema: z.number().int().min(0).max(100) },
     ringSize: { type: "number", label: "Ring size (pt)", default: 43, experimental_schema: z.number().int().min(38).max(64) },
     ringGap: { type: "number", label: "Ring spacing (pt)", default: 8, experimental_schema: z.number().int().min(0).max(32) },
-    providerOrder: { type: "string", label: "Provider order", description: "Comma-separated IDs, e.g. codex, acp-antigravity, claude-code. Others follow in source order.", default: "" },
-    hiddenRings: { type: "string", label: "Hide indicators", description: "Comma-separated provider IDs to omit only from this rail.", default: "" },
+    providerOrder: { type: "string", label: "Provider order (IDs)", description: "Use Usage indicators to reorder visually, or enter comma-separated IDs.", default: "" },
+    hiddenRings: { type: "string", label: "Hidden indicators (IDs)", description: "Use Usage indicators to choose providers, or enter comma-separated IDs.", default: "" },
     showCountdown: { type: "boolean", label: "Show reset countdowns", default: true },
     longHoldMs: {
       type: "number",
@@ -130,7 +130,19 @@ export default async function plugin(bb: BbPluginApi) {
     log: bb.log,
   });
 
+  settings.onChange((next, prev) => {
+    if (next.providerOrder !== prev.providerOrder || next.hiddenRings !== prev.hiddenRings)
+      void bb.rpc.experimental_invalidate(["rings"]);
+  });
   bb.rpc.register(rpcContract, {
+    "rings.get": async () => {
+      const values = await settings.get();
+      return { order: legacyIds(values.providerOrder), hidden: legacyIds(values.hiddenRings) };
+    },
+    "rings.set": async prefs => {
+      await settings.experimental_set({providerOrder:prefs.order.join(","), hiddenRings:prefs.hidden.join(",")});
+      return prefs;
+    },
     "layout.get": () => store.get(),
     "layout.set": async ({ layout }) => ({ layout: await store.set(layout) }),
   });

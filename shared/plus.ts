@@ -7,15 +7,14 @@ export function holdMs(value: unknown) {
   return holdDuration.safeParse(value).data ?? DEFAULT_HOLD_MS;
 }
 
-export function orderedProviders<T extends {providerId: string}>(items: T[], order: unknown, hidden: unknown) {
-  const list = (v: unknown) => typeof v === "string" ? v.split(",").map(id => id.trim()).filter(Boolean) : [];
-  const exclude = new Set(list(hidden));
-  const ids = [...new Set(list(order))];
-  const rank = (item: T) => {
-    const index = ids.indexOf(item.providerId);
-    return index < 0 ? ids.length : index;
-  };
-  return items.filter(item => !exclude.has(item.providerId)).sort((a,b) => rank(a) - rank(b));
+export function legacyIds(value: unknown) {
+  return typeof value === "string" ? [...new Set(value.split(",").map(id => id.trim()).filter(Boolean))] : [];
+}
+
+export function orderedProviders<T extends {providerId: string}>(items: T[], order: string[]) {
+  const ranks = new Map(order.map((id, index) => [id, index]));
+  const rank = (item: T) => ranks.get(item.providerId) ?? order.length;
+  return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
 export function railOptions(values: Record<string, unknown>, display: Display) {

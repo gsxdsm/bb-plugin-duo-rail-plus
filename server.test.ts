@@ -33,7 +33,7 @@ describe("duo-rail server", () => {
   it("gives bb's settings form the two camera gaps, the scroll-lane switch and the debug switch: the layout is not a setting", async () => {
     const { harness } = await start();
     const descriptors = harness.registrations.settingsDescriptors;
-    expect(Object.keys(descriptors)).toEqual(expect.arrayContaining(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers", "foldedUsage", "unfoldedUsage", "paceGreen", "paceYellow", "paceRed", "providerOrder", "buttonSize", "ringSize"]));
+    expect(Object.keys(descriptors)).toEqual(expect.arrayContaining(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers", "foldedUsage", "unfoldedUsage", "paceGreen", "paceYellow", "paceRed", "buttonSize", "ringSize"]));
     expect(descriptors.showDebugNumbers).toMatchObject({ type: "boolean", label: "Show debug numbers", default: false });
     expect(descriptors.scrollLane).toMatchObject({ type: "boolean", default: false });
   });
@@ -56,4 +56,15 @@ describe("duo-rail server", () => {
     expect(await harness.callRpc("layout.get", {})).toEqual({ layout: custom, problem: null });
     expect(stored).toEqual({ cameraClearance: 180 });
   });
+});
+
+it("keeps the legacy rail preferences until the visual editor saves a new list", async () => {
+  const { harness } = await start();
+  await harness.setSettings({ providerOrder: "codex, muse, codex", hiddenRings: "muse" });
+  expect(await harness.callRpc("rings.get", {})).toEqual({order:["codex","muse"],hidden:["muse"]});
+  const prefs = {order:["muse","codex"],hidden:["codex"]};
+  const before = harness.experimental_rpcInvalidations.length;
+  await harness.callRpc("rings.set", prefs);
+  expect(harness.experimental_rpcInvalidations.slice(before)).toContainEqual(["rings"]);
+  expect(await harness.callRpc("rings.get", {})).toEqual(prefs);
 });

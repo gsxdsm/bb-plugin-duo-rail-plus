@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { railShift, orderedProviders, railOptions } from "./plus";
+import { railShift, legacyIds, orderedProviders, railOptions } from "./plus";
 import { railPlacement } from "./placement";
 import { planUsageRailStack } from "../rail-logic";
 
-it("filters hidden rings, keeps unspecified providers in order and ignores duplicate IDs", () => {
+it("keeps unspecified providers in order and ignores duplicate IDs", () => {
   const items = ["a","b","c","d"].map(providerId => ({providerId}));
-  expect(orderedProviders(items," d, d, missing","b")).toEqual([items[3], items[0], items[2]]);
+  expect(orderedProviders(items,legacyIds(" d, d, missing"))).toEqual([items[3], items[0], items[1], items[2]]);
 });
 it("reserves separate button and ring regions on either display", () => {
   const settings = { foldedUsage:"above", unfoldedUsage:"below", buttonSize:50, buttonGap:10, ringSize:48, ringGap:5 };

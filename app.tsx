@@ -7,6 +7,7 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 
 import { registerExpansion } from "./expansion";
+import { ProviderEditor } from "./app/provider-editor";
 import { ButtonsEditor } from "./app/editor";
 import { DuoRail } from "./app/rail";
 import { sidebarBridge } from "./app/sidebar-bridge";
@@ -20,6 +21,12 @@ export default definePluginApp((app) => {
     title: "Buttons",
     description: "Which buttons the rail shows on each display, in what order, and what each one does.",
     component: ButtonsEditor,
+  });
+  app.slots.settingsSection({
+    id: "providers",
+    title: "Usage indicators",
+    description: "Choose which providers appear on the rail, from top to bottom. Applies to both displays.",
+    component: ProviderEditor,
   });
   // The id is what bb keys the owner's "Hide from footer" by; keep it.
   sidebarBridge.attach(

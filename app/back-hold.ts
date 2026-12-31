@@ -37,24 +37,43 @@ export function useBackHold(enabled: boolean, delay: number) {
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const held = useRef(false);
+  const selectionGuard = useRef<AbortController | null>(null);
   const popup = useRef<AbortController | null>(null);
   const cancel = () => window.clearTimeout(timer.current);
   useEffect(() => () => {
     cancel();
+    selectionGuard.current?.abort();
     popup.current?.abort();
   }, [enabled, delay]);
   if (!enabled) return {};
   return {
     title: "Hold to show sidebar",
-    style: { WebkitTouchCallout: "none", userSelect: "none" } as const,
+    style: { touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" } as const,
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault();
       cancel();
+      selectionGuard.current?.abort();
+      const { pointerId } = event;
+      const guard = new AbortController();
+      selectionGuard.current = guard;
+      const options = { capture: true, signal: guard.signal };
+      // The drawer can make Back inert and move the thread under the finger.
+      // Follow the original press even when its release targets another element.
+      const release = (e: globalThis.PointerEvent) => {
+        if (e.pointerId === pointerId) guard.abort();
+      };
+      guard.signal.addEventListener("abort", cancel, { once: true });
+      window.addEventListener("pointerup", release, options);
+      window.addEventListener("pointercancel", release, options);
+      window.addEventListener("blur", () => guard.abort(), { signal: guard.signal });
+      document.addEventListener("pointerdown", () => guard.abort(), options);
       held.current = false;
       origin.current = { x: event.clientX, y: event.clientY };
       timer.current = window.setTimeout(() => {
         held.current = true;
+        document.addEventListener("selectstart", e => e.preventDefault(), options);
         popup.current?.abort();
         const controller = new AbortController();
         popup.current = controller;
@@ -70,8 +89,6 @@ export function useBackHold(enabled: boolean, delay: number) {
     onPointerMove(event: PointerEvent<HTMLButtonElement>) {
       if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 10) cancel();
     },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
     onPointerLeave: cancel,
     onClickCapture(event: React.MouseEvent) {
       if (held.current && event.detail !== 0) {

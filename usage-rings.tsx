@@ -3,10 +3,14 @@ import { createPortal } from "react-dom";
 import {
   experimental_ProviderIcon as ProviderIcon,
   experimental_useProviders,
+  experimental_useRpcQuery,
+  useRpc,
   useSdk,
   useSettings,
   type PluginBrowserBbSdk,
 } from "@get-bb/plugin-sdk/app";
+import { antigravityLogo } from "./app/antigravity";
+import { rpcContract, type RingPreferences } from "./shared/contract";
 import { orderedProviders, railOptions } from "./shared/plus";
 import type { Display } from "./shared/layout";
 import { paceColors } from "./pace-colors";
@@ -16,7 +20,6 @@ import {
   formatCompactDuration,
   paceTick,
   paceLabels,
-  hiddenProvidersSchema,
   normalizeTrackerUsage,
   normalizeWeeklyUsage,
   openCodeMonth,
@@ -83,7 +86,7 @@ export const usageRailCss = `
 .bb-duo-usage-face > svg { display: block; width: 100%; height: 100%; }
 .bb-duo-usage-track { stroke: color-mix(in oklab, var(--ink) 22%, transparent); }
 .bb-duo-usage-tick { stroke: color-mix(in oklab, var(--ink) 78%, var(--canvas)); }
-.bb-duo-usage-icon, .bb-duo-usage-countdown, .bb-duo-usage-value {
+.bb-duo-usage-center, .bb-duo-usage-value {
   position: absolute;
   inset-inline: 0;
   display: flex;
@@ -91,10 +94,10 @@ export const usageRailCss = `
   align-items: center;
   line-height: 1;
 }
-.bb-duo-usage-icon { top: 11%; height: 35%; font-weight: 650; }
-.bb-duo-usage-icon > * { width: 36%; height: 100%; }
+.bb-duo-usage-center { inset-block: 0 6%; flex-direction: column; gap: 1px; }
+.bb-duo-usage-icon { display: flex; align-items: center; justify-content: center; width: 35%; height: 37%; font-weight: 650; }
+.bb-duo-usage-icon > * { width: 100%; height: 100%; }
 .bb-duo-usage-countdown {
-  top: 48%;
   font-size: 8px;
   font-weight: 600;
   color: var(--muted-foreground);
@@ -218,9 +221,17 @@ async function loadUsage(plugins: PluginBrowserBbSdk["plugins"], signal: AbortSi
   }
 }
 
-function useUsage(active: boolean) {
+export function useUsage(active: boolean) {
+  const rpc = useRpc<typeof rpcContract>();
+  const readPrefs = experimental_useRpcQuery({ contract:rpcContract, method:"rings.get", input:{} });
+  const prefs = readPrefs.data;
+  const save = async (next: RingPreferences) => {
+    await rpc.call("rings.set", next);
+    await readPrefs.refetch();
+  };
   const sdk = useSdk();
   const [source, setSource] = useState<UsageSource | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const previousWeekly = useRef<RailUsageSnapshot | undefined>(undefined);
@@ -245,6 +256,7 @@ function useUsage(active: boolean) {
       }
       previousWeekly.current = next?.pluginId === WEEKLY ? next.snapshot : undefined;
       setNow(Date.now());
+      setLoaded(true);
       setSource(next);
       setReadError(null);
       return next !== null;
@@ -278,9 +290,11 @@ function useUsage(active: boolean) {
   }, [active, read]);
 
   return {
+    prefs, save,
+    loading: !source && !readError && !readPrefs.error && !loaded,
     items: source?.snapshot.items ?? [],
-    error: readError ?? source?.snapshot.error ?? null,
-    canHide: source?.pluginId === WEEKLY,
+    error: readPrefs.error?.message ?? readError ?? source?.snapshot.error ?? null,
+    canHide: !!prefs,
     now,
     async refresh() {
       const signal = scope.current?.actions.signal;
@@ -294,27 +308,25 @@ function useUsage(active: boolean) {
       if (!signal.aborted && !await read()) throw new Error("Could not refresh usage.");
     },
     async hide(providerId: string) {
-      const signal = scope.current?.actions.signal;
-      if (!signal || source?.pluginId !== WEEKLY) return;
-      const { hiddenProviders } = await sdk.plugins.callRpc({
-        pluginId: WEEKLY, method: "providers_set_visible", input: { providerId, visible: false },
-        outputSchema: hiddenProvidersSchema, signal,
-      });
-      if (signal.aborted) return;
-      if (!hiddenProviders.includes(providerId)) throw new Error("Could not hide provider.");
-      const hidden = new Set(hiddenProviders);
-      setSource((previous) => previous?.pluginId !== WEEKLY ? previous : {
-        ...previous,
-        snapshot: { ...previous.snapshot, items: previous.snapshot.items.filter((item) => !hidden.has(item.providerId)) },
-      });
-      void read();
+      if (!prefs) return;
+      await save({...prefs, hidden: [...new Set([...prefs.hidden, providerId])]});
     },
   };
 }
 
 type ProviderEntry = ReturnType<typeof experimental_useProviders>["providers"][number];
 
-function ProviderMark({ item, entry }: { item: RailUsageItem; entry: ProviderEntry | undefined }) {
+export function ProviderMark({ item, entry }: { item: RailUsageItem; entry: ProviderEntry | undefined }) {
+  if (["opencode", "acp-opencode"].includes(item.providerId)) {
+    // Monochrome artwork from https://opencode.ai/brand
+    return <svg viewBox="0 0 240 300" aria-hidden="true" fill="currentColor" style={{filter:"grayscale(1) contrast(3)"}}>
+      <path d="M180 240H60V120H180V240Z" fillOpacity=".25" />
+      <path d="M180 60H60V240H180V60ZM240 300H0V0H240V300Z" />
+    </svg>;
+  }
+  if (["antigravity", "acp-antigravity", "acp-antigravity-acp"].includes(item.providerId)) {
+    return <img src={antigravityLogo} alt="" aria-hidden="true" />;
+  }
   if (["muse", "muse-code", "acp-muse-code"].includes(item.providerId)) {
     // The Muse Code registry icon has two paths. Center just the M without the prompt chevron.
     // https://github.com/agentclientprotocol/registry/blob/main/muse-code/icon.svg
@@ -512,7 +524,7 @@ function UsageDetails({
           } finally {
             setBusy(null);
           }
-        }}>Hide provider</button>}
+        }}>Hide from rail</button>}
       </footer>
     </section>
   );
@@ -583,8 +595,10 @@ function UsageStack({ metrics, layout, source }: {
                 {values?.showTicks !== false && reading.window && reading.expectedRemaining !== null &&
                   <line className="bb-duo-usage-tick" strokeWidth="1.5" {...paceTick(reading.expectedRemaining)} />}
               </svg>
-              <span className="bb-duo-usage-icon"><ProviderMark item={item} entry={entries.get(item.providerId)} /></span>
-              {values?.showCountdown !== false && reading.window && reading.countdown && <span className="bb-duo-usage-countdown">{reading.countdown}</span>}
+              <span className="bb-duo-usage-center">
+                <span className="bb-duo-usage-icon"><ProviderMark item={item} entry={entries.get(item.providerId)} /></span>
+                {values?.showCountdown !== false && reading.window && reading.countdown && <span className="bb-duo-usage-countdown">{reading.countdown}</span>}
+              </span>
               <span className="bb-duo-usage-value">{reading.value}</span>
             </span>
           </button>
@@ -600,10 +614,14 @@ function UsageStack({ metrics, layout, source }: {
   </>;
 }
 
+export function ringVisible(item: RailUsageItem, prefs?: RingPreferences) {
+  return !!prefs && !prefs.hidden.includes(item.providerId) && (!item.hiddenBySource || prefs.order.includes(item.providerId));
+}
+
 export function DuoUsageRailOverlay({ metrics, display }: { metrics: UsageRailMetrics | null; display: Display }) {
   const source = useUsage(planUsageRailStack(metrics, 1) !== null);
   const { values } = useSettings();
-  const items = orderedProviders(source.items, values?.providerOrder, values?.hiddenRings);
+  const items = orderedProviders(source.items.filter(item => ringVisible(item, source.prefs)), source.prefs?.order ?? []);
   const layout = planUsageRailStack(metrics, items.length, railOptions(values ?? {}, display));
   return metrics && layout ? createPortal(<UsageStack metrics={metrics} layout={layout} source={{...source, items}} />, document.body) : null;
 }

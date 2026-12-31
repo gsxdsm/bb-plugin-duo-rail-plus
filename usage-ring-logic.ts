@@ -37,12 +37,12 @@ export const weeklySnapshotSchema = z.object({
   return {
     fetchedAt,
     items: providers.filter((item) => item.status !== "not_installed" && !hidden.has(item.providerId)),
+    hiddenItems: providers.filter(item => item.status !== "not_installed" && hidden.has(item.providerId)),
     error,
   };
 });
 
 export const weeklyRefreshSchema = z.object({ ok: z.boolean() });
-export const hiddenProvidersSchema = z.object({ hiddenProviders: z.array(z.string()) });
 export const trackerPreferencesSchema = z.object({ enabledProviderIds: z.array(z.string()) });
 export const trackerUsageSchema = z.object({
   fetchedAt: z.string(),
@@ -76,6 +76,7 @@ export type RailUsageItem = Omit<z.infer<typeof provider>, "history"> & {
   history: UsageSample[] | null;
   monthlyHistory?: UsageSample[];
   name?: string;
+  hiddenBySource?: boolean;
 };
 
 export interface RailUsageSnapshot {
@@ -90,7 +91,7 @@ export function normalizeWeeklyUsage(
   previous?: RailUsageSnapshot,
 ): RailUsageSnapshot {
   const { fetchedAt, error } = snapshot;
-  const items = snapshot.items.map((item) => {
+  const items = [...snapshot.items, ...snapshot.hiddenItems.map(item => ({...item, hiddenBySource:true}))].map((item) => {
     if (item.providerId !== "acp-antigravity" || item.weekly || item.status !== "ok") return item;
     const active = item.scopedWeekly.filter(w => (resetTime(w) ?? 0) > (fetchedAt ?? 0));
     const candidates = active.length ? active : [...item.scopedWeekly];

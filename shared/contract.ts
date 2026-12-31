@@ -10,7 +10,13 @@ import { layoutSchema } from "./layout";
 /** The tag every layout read carries; the server invalidates it on a write, and every open rail reads again. */
 export const LAYOUT_TAG = "layout";
 
+const ids = z.array(z.string().min(1)).refine(list => new Set(list).size === list.length);
+export const ringPreferences = z.object({ order: ids, hidden: ids });
+export type RingPreferences = z.infer<typeof ringPreferences>;
+
 export const rpcContract = {
+  "rings.get": { input: z.object({}), output: ringPreferences, tags: () => ["rings"] },
+  "rings.set": { input: ringPreferences, output: ringPreferences },
   /** The saved layout, or the default; `problem` says why a stored one could not be used. */
   "layout.get": {
     input: z.object({}),

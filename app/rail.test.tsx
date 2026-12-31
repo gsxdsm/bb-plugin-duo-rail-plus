@@ -677,6 +677,30 @@ it.each([undefined, 650])("holds Back for the configured time (%s) and preserves
   }
 });
 
+it("blocks selection through a Back hold until release over the shifted panel", async () => {
+  await renderRail({settings:{holdBackSidebar:true}});
+  const button = screen.getByRole("button", {name:"Back"});
+  const panel = document.createElement("div");
+  document.body.append(panel);
+  const canSelect = () => panel.dispatchEvent(new Event("selectstart", {bubbles:true, cancelable:true}));
+  vi.useFakeTimers();
+  try {
+    for (const end of ["release", "cancel", "blur"]) {
+      expect(fireEvent.pointerDown(button, {pointerId:7, isPrimary:true, button:0})).toBe(false);
+      vi.advanceTimersByTime(250);
+      fireEvent.pointerLeave(button);
+      expect(canSelect()).toBe(false);
+      if (end === "release") fireEvent.pointerUp(panel, {pointerId:7});
+      else if (end === "cancel") fireEvent.pointerCancel(panel, {pointerId:7});
+      else fireEvent.blur(window);
+      expect(canSelect()).toBe(true);
+    }
+  } finally {
+    panel.remove();
+    vi.useRealTimers();
+  }
+});
+
 it("pins the button column above the usage stack during keyboard transitions", async () => {
   for (const height of [678, 420, 678]) {
     viewport.current.height = height;
