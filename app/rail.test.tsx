@@ -1000,6 +1000,54 @@ async function verifySwitcherHold(button: HTMLElement, check?: () => void) {
   } finally { vi.useRealTimers(); }
 }
 
+it("stays expanded while the keyboard closes, and still drops a rail that is really gone", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("innerHeight", 678);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  const input = document.body.appendChild(document.createElement("textarea"));
+  const root = document.documentElement;
+  const settle = () => act(async () => { await new Promise(resolve => requestAnimationFrame(resolve)); });
+  const resize = async (height:number) => {
+    vi.stubGlobal("innerHeight",height);
+    fireEvent.resize(window);
+    await settle();
+  };
+  try {
+    await renderRail();
+    fireEvent.click(screen.getByRole("button", {name:"Expand"}));
+    const seen: unknown[] = [];
+    const step = () => seen.push(root.dataset.bbDuoRailExpanded);
+    // The keyboard opens in steps, so the last upright size is not the full one.
+    input.focus();
+    for (const height of [600, 500, 360]) { await resize(height); step(); }
+    styles.remove();
+    // Focus goes first, then the window grows, then the side inset returns.
+    input.blur();
+    await settle(); step();
+    for (const height of [360, 440, 560, 678]) { await resize(height); step(); }
+    document.head.append(styles);
+    await resize(678); step();
+    expect(seen).toEqual(seen.map(() => "right"));
+
+    styles.remove();
+    await resize(678);
+    await vi.waitFor(() => expect(root.dataset.bbDuoRailExpanded).toBeUndefined());
+  } finally {
+    controller.abort();
+    act(() => { dispose?.(); });
+    input.remove();
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it.each([undefined,true,false])("shows the dot on in-chat Expand and Restore independently of the rail button (setting %s)", async setting => {
   const app = await loadPluginApp(() => import("../app"));
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;

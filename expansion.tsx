@@ -497,6 +497,8 @@ const liveMounts: { count: number } = ((window as unknown as Record<string, unkn
   .__bbDuoRailLiveMounts ??= { count: 0 }) as { count: number };
 /** How long a disposed copy waits before restoring the vertical bar. */
 const RESTORE_GRACE_MS = 1500;
+/** How long the side inset may take to return once the keyboard has closed. */
+const KEYBOARD_SETTLE_MS = 400;
 
 /** bb's header row height in px, read from `--bb-app-chrome-row-height` (3rem today). */
 function chromeRowHeightPx(root: HTMLElement): number {
@@ -932,6 +934,9 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
   };
 
   let lastRailWidth = window.innerWidth;
+  let tallest = window.innerHeight;
+  let holdUntil = 0;
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
   const sync = () => {
     const reported = readWindowLayout();
     const current = getState();
@@ -961,9 +966,18 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     // the last measured side while typing, unless a rotation or fold changes width.
     const active = document.activeElement as HTMLElement | null;
     const editing = active?.isContentEditable || active?.matches("textarea, input, [contenteditable=true]");
-    const keepSide = editing && Math.abs(window.innerWidth - lastRailWidth) <= 1;
+    // Focus leaves before the keyboard does, so also hold the side until the
+    // window is back to its full height and the inset has had time to return.
+    // Dropping it in between would resize the chat twice.
+    const sameWidth = Math.abs(window.innerWidth - lastRailWidth) <= 1;
+    tallest = sameWidth ? Math.max(tallest, window.innerHeight) : window.innerHeight;
+    clearTimeout(holdTimer);
+    const typing = editing || window.innerHeight < tallest - 1;
+    if (sameWidth && typing) holdUntil = Date.now() + KEYBOARD_SETTLE_MS;
+    const keepSide = sameWidth && Date.now() < holdUntil;
     const railSide = resolved ?? (keepSide ? current.railSide : null);
     if (resolved) lastRailWidth = window.innerWidth;
+    else if (keepSide && !typing) holdTimer = setTimeout(measure, KEYBOARD_SETTLE_MS);
     setState({
       windowLayout,
       railSide,
@@ -1104,6 +1118,7 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
     }
     cancelAnimationFrame(frame);
     clearTimeout(settleTimer);
+    clearTimeout(holdTimer);
     insetObserver.disconnect();
     shellObserver.disconnect();
     splitObserver.disconnect();

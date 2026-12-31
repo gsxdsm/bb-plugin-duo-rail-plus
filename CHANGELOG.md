@@ -1,3 +1,7 @@
+# Unreleased
+
+- Keep the chat and composer at full width while the keyboard closes, instead of briefly narrowing and widening again.
+
 # Duo Rail Plus 1.3.3
 
 - Show the unread or needs-you dot on Expand and Restore in the chat. Turn it off with **Show thread status dot on in-chat Expand**.
