@@ -691,13 +691,18 @@ it("blocks selection through a Back hold until release over the shifted panel", 
   try {
     for (const end of ["release", "cancel", "blur"]) {
       expect(fireEvent.pointerDown(button, {pointerId:7, isPrimary:true, button:0})).toBe(false);
+      expect(canSelect()).toBe(false);
+      expect(getComputedStyle(panel).userSelect).toBe("none");
       vi.advanceTimersByTime(250);
       fireEvent.pointerLeave(button);
       expect(canSelect()).toBe(false);
+      expect(fireEvent.contextMenu(panel)).toBe(false);
       if (end === "release") fireEvent.pointerUp(panel, {pointerId:7});
       else if (end === "cancel") fireEvent.pointerCancel(panel, {pointerId:7});
       else fireEvent.blur(window);
       expect(canSelect()).toBe(true);
+      expect(getComputedStyle(panel).userSelect).not.toBe("none");
+      expect(fireEvent.contextMenu(panel)).toBe(true);
     }
   } finally {
     panel.remove();
@@ -791,8 +796,10 @@ it.each(["above", "below"])("fits four buttons without a scroll indicator on the
   const buttons = screen.getAllByRole("button");
   expect(buttons).toHaveLength(4);
   expect(buttons.reduce((sum, b) => sum + parseFloat(b.style.height), 3 * parseFloat(rail.style.gap))).toBeLessThanOrEqual(374 - 175 - 8);
-  expect(screen.queryByTestId("duo-rail-scroll-track")).toBeNull();
-  expect(screen.queryByTestId("duo-rail-scroll-thumb")).toBeNull();
+  expect(screen.getByTestId("duo-rail-scroll-lane").style.width).toBe("84px");
+  for (const part of ["track", "thumb"]) {
+    expect(screen.getByTestId("duo-rail-scroll-" + part).style.visibility).toBe("hidden");
+  }
 });
 
 it("shows whole targets when the keyboard leaves less than four tap targets", async () => {
@@ -823,11 +830,13 @@ it.each(["right", "left"] as const)("centers shortcuts on the %s usage column", 
   expect(style[side === "right" ? "paddingRight" : "paddingLeft"]).toBe("12px");
 });
 
-it.each(["right", "left"] as const)("keeps the %s scroll track and thumb outside the ring stack", async side => {
+it.each(["right", "left"] as const)("keeps the track and thumb on the left edge of the %s rail", async side => {
   viewport.current.insets = { ...DUO, left: side === "left" ? 84 : 0, right: side === "right" ? 84 : 0 };
   await renderRail({ settings: { scrollLane:true, foldedUsage:"above" } });
   for (const part of ["track", "thumb"]) {
-    expect(screen.getByTestId("duo-rail-scroll-" + part).style[side]).toBe("10px");
+    const marker = screen.getByTestId("duo-rail-scroll-" + part);
+    expect(marker.style.left).toBe("4px");
+    expect(marker.style.visibility).toBe("visible");
   }
 });
 

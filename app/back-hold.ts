@@ -53,12 +53,26 @@ export function useBackHold(enabled: boolean, delay: number) {
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0 || !event.isPrimary) return;
       event.preventDefault();
+      event.stopPropagation();
       cancel();
       selectionGuard.current?.abort();
       const { pointerId } = event;
       const guard = new AbortController();
       selectionGuard.current = guard;
       const options = { capture: true, signal: guard.signal };
+      // WebKit can start selecting before the hold timer fires, and the panel
+      // beneath the contact changes when the drawer opens. Cover both frames.
+      const style = document.createElement("style");
+      style.textContent = `body, body * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none !important;
+        -webkit-tap-highlight-color: transparent !important;
+      }`;
+      document.head.append(style);
+      guard.signal.addEventListener("abort", () => style.remove(), { once: true });
+      document.addEventListener("selectstart", e => e.preventDefault(), options);
+      document.addEventListener("contextmenu", e => e.preventDefault(), options);
       // The drawer can make Back inert and move the thread under the finger.
       // Follow the original press even when its release targets another element.
       const release = (e: globalThis.PointerEvent) => {
@@ -73,7 +87,6 @@ export function useBackHold(enabled: boolean, delay: number) {
       origin.current = { x: event.clientX, y: event.clientY };
       timer.current = window.setTimeout(() => {
         held.current = true;
-        document.addEventListener("selectstart", e => e.preventDefault(), options);
         popup.current?.abort();
         const controller = new AbortController();
         popup.current = controller;

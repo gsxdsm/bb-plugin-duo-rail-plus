@@ -15,7 +15,7 @@ it("reserves separate button and ring regions on either display", () => {
     expect(p.bottom).toBe(display === "folded" ? 38 : 300);
     const stack = planUsageRailStack({railSide:"left",railWidth:84,centre:42,viewportWidth:800,viewportHeight:650,viewportTop:0,safeAreaBottom:30,
       controlsBottom:options.below ? 350 : 168, stackBottom:options.below ? 612 : 444}, 10, options);
-    expect(stack).toMatchObject({top:options.below ? 362 : 180, gap:5, ringSize:48, scrollable:true});
+    expect(stack).toMatchObject({top:options.below ? 362 : 180, gap:options.below ? 2 : 5, ringSize:48, scrollable:true});
   }
   expect(railOptions({ foldedUsage:"hidden", buttonSize:-1 }, "folded")).toMatchObject({show:false,size:44});
 });

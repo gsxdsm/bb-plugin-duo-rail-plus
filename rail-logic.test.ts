@@ -965,6 +965,16 @@ describe("planUsageRailStack", () => {
     });
   });
 
+  it("fits five complete usage icons above four buttons on the folded display", () => {
+    const metrics = { ...folded, controlsBottom: 182, stackBottom: 418 };
+    const options = { ringSize: 43, ringGap: 8 };
+    expect(planUsageRailStack(metrics, 5, options)).toMatchObject({
+      width: 44, top: 194, gap: 1, maxHeight: 224, scrollable: false,
+    });
+    expect(planUsageRailStack(metrics, 6, options)).toMatchObject({ gap: 1, scrollable: true });
+    expect(planUsageRailStack(metrics, 4, options)?.gap).toBe(8);
+  });
+
   it("shows rings below the restored controls on either unfolded edge", () => {
     const wide = { ...folded, viewportWidth: 951, viewportHeight: 669 };
     expect(planUsageRailStack({ ...wide, centre: 911 }, 3)?.left).toBe(886);

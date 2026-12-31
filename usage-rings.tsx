@@ -585,6 +585,7 @@ function UsageStack({ metrics, layout, source }: {
         ].filter(Boolean).join(", ") : `${name}, ${reading.status}`;
         return (
           <button key={item.providerId} type="button" className="bb-duo-usage-ring"
+            style={{ height: layout.width }}
             aria-label={label} aria-expanded={opened} aria-controls={opened ? dialogId : undefined}
             onClick={(event) => setSelection(opened ? null : { id: item.providerId, button: event.currentTarget })}
           >

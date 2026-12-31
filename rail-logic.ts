@@ -645,11 +645,16 @@ export function planUsageRailStack(metrics: UsageRailMetrics | null, itemCount: 
   const left = metrics.centre - width / 2;
   const railStart = metrics.railSide === "right" ? metrics.viewportWidth - metrics.railWidth : 0;
   if (left < railStart || left + width > railStart + metrics.railWidth) return null;
-  const gap = options?.ringGap ?? 8;
+  const preferredGap = options?.ringGap ?? 8;
   const top = Math.max(metrics.controlsBottom + 12, metrics.viewportTop);
   const viewportBottom = metrics.viewportTop + metrics.viewportHeight - Math.max(12, metrics.safeAreaBottom);
   const maxHeight = Math.floor(Math.min(viewportBottom, metrics.stackBottom ?? viewportBottom) - top);
   if (maxHeight < width) return null;
+  // Fit another complete provider above the buttons before making the list scroll.
+  const rows = Math.min(itemCount, Math.floor(maxHeight / width));
+  const gap = options && rows > 1
+    ? Math.min(preferredGap, Math.floor((maxHeight - rows * width) / (rows - 1)))
+    : preferredGap;
   return {
     left,
     top,

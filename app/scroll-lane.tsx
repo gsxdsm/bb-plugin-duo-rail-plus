@@ -130,9 +130,9 @@ interface Drag {
 export function ScrollLane({ side, width, geometry, covered, gutter }: { side: RailSide; width: number; geometry: LaneGeometry; covered: boolean; gutter?: number }) {
   // The ring stack sits above the lane. Keep the spare area draggable even
   // when the gutter is too narrow to draw the four-point thumb safely.
-  const marker: CSSProperties = gutter === undefined ? { left: "50%" } : {
-    [side]: Math.min(10, gutter / 2),
-    visibility: gutter < 8 ? "hidden" : "visible",
+  const marker: CSSProperties = {
+    left: 4,
+    visibility: gutter !== undefined && gutter < 8 ? "hidden" : "visible",
   };
   const lane = useRef<HTMLDivElement | null>(null);
   const thumb = useRef<HTMLDivElement | null>(null);

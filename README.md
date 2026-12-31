@@ -80,7 +80,8 @@ when it is hidden. If bb's sidebar does not answer within two seconds, the butto
 **Export** copies both displays' buttons to the clipboard as text; **Import…** takes such a text from
 another bb (Save keeps it). The server refuses a layout the rail could not draw, and says why.
 
-Weekly usage rings hide while the keyboard is open and return when it closes. Navigation buttons
+The scroll indicator sits along the left edge of the rail. It hides with the weekly usage rings
+while the keyboard is open. You can still swipe in the scroll lane. Navigation buttons
 stay available, tightening their spacing if needed. If the buttons still won't fit above the
 keyboard, swipe along the button column to reach the other shortcuts.
 

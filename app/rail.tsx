@@ -391,22 +391,22 @@ export function DuoRail() {
   }, []);
   const showDebug = (settings.values?.[DEBUG_SETTING] ?? DEFAULT_SHOW_DEBUG) === true;
   const laneOn = (settings.values?.[SCROLL_LANE_SETTING] ?? DEFAULT_SCROLL_LANE) === true;
-  const lane = laneOn && !viewport.keyboardUp ? laneGeometry(placement, buttons.length, viewport.height) : null;
+  const lane = laneOn ? laneGeometry(placement, buttons.length, viewport.height) : null;
   const column = placement ? buttons.length * placement.buttonSize + (buttons.length - 1) * placement.gap : 0;
   const top = placement && options.below ? placement.cameraGap + column : clearance - 12;
   const bottom = placement && !options.below ? placement.bottom + column + 8 : viewport.insets.bottom + options.margin;
   const width = side ? viewport.insets[side] : 0;
   const shift = options.show ? railShift(width, Math.max(options.ringSize, placement?.buttonSize ?? 0)) : 0;
   const inset = width / 2 + shift;
-  // Keep the scroll indicator in the outside gutter, away from the gauge and rings.
-  const gutter = options.show
-    ? inset - Math.max(44, options.ringSize) / 2
-    : undefined;
+  // Measure from the left edge of the rail, regardless of which side it occupies.
+  const centreFromLeft = side === "left" ? inset : width - inset;
+  const gutter = viewport.keyboardUp ? 0 : options.show
+    ? centreFromLeft - Math.max(44, options.ringSize) / 2 : undefined;
   const usage = expanded ? metrics : side && !covered && (placement || buttons.length === 0) ? {
     viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,
     safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: width,
     centre: side === "left" ? inset : window.innerWidth - inset,
-    controlsBottom: top, stackBottom: Math.min(viewport.height - bottom, viewport.visibleBottom ?? viewport.height),
+    controlsBottom: top, stackBottom: viewport.height - bottom,
   } : null;
   return (
     <>
