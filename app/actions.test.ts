@@ -17,7 +17,7 @@ function deps(overrides: Partial<ActionDeps> = {}) {
 }
 
 describe("runAction", () => {
-  it("opens bb's Settings at a section, or Duo Rail's own settings", () => {
+  it("opens bb's Settings at a section, or Duo Rail Plus's own settings", () => {
     const toSettings = vi.fn();
     const { deps: d } = deps();
     d.navigate.experimental_toSettings = toSettings;
@@ -79,7 +79,7 @@ describe("runAction", () => {
     runAction({ kind: "openSidebarPage", pageId: "terminals/terminals" }, d, "Shell");
     await vi.waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith("Shell: that page is no longer in bb's sidebar", {
-        description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail's settings.",
+        description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail Plus's settings.",
       }),
     );
   });

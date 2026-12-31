@@ -82,7 +82,7 @@ const SIDEBAR_PAGES = [
   badge: null,
 }));
 
-/** Draws Duo Rail's sidebar-footer disclosure, as bb does when it is opened, over `items`. */
+/** Draws Duo Rail Plus's sidebar-footer disclosure, as bb does when it is opened, over `items`. */
 async function drawFooterDisclosure(items = SIDEBAR_PAGES) {
   const app = await loadPluginApp(() => import("../app"));
   const item = app.experimentalSidebarFooterItems.find((entry) => entry.id === "sidebar-pages");
@@ -192,7 +192,7 @@ describe("the button editor", () => {
     expect(saved(layoutSet).folded.buttons.at(-1)).toEqual({ id: "newThread", label: "Acme", icon: "Star", action: { kind: "openProject", projectId: "p1" } });
   });
 
-  it("offers bb's Settings, a section or Duo Rail's own, and names the button after the page", async () => {
+  it("offers bb's Settings, a section or Duo Rail Plus's own, and names the button after the page", async () => {
     const { layoutSet } = await renderEditor();
     fireEvent.click(screen.getByRole("button", { name: "Add button" }));
     const row = screen.getAllByRole("listitem", { name: "New thread" }).at(-1) as HTMLElement;
@@ -201,11 +201,11 @@ describe("the button editor", () => {
     expect(pick.value).toBe("general");
     expect((within(row).getByLabelText("Name") as HTMLInputElement).value).toBe("General settings");
     const options = Array.from(pick.options).map((option) => option.textContent);
-    expect(options[0]).toBe("Duo Rail's settings");
+    expect(options[0]).toBe("Duo Rail Plus's settings");
     expect(options).toContain("Appearance");
     expect(options).toHaveLength(18);
     fireEvent.change(pick, { target: { value: "" } });
-    expect((within(row).getByLabelText("Name") as HTMLInputElement).value).toBe("Duo Rail settings");
+    expect((within(row).getByLabelText("Name") as HTMLInputElement).value).toBe("Duo Rail Plus settings");
     fireEvent.change(pick, { target: { value: "machines" } });
     expect((within(row).getByLabelText("Name") as HTMLInputElement).value).toBe("Machines settings");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -513,7 +513,7 @@ describe("the button editor", () => {
     expect(JSON.parse(slot.inspection.experimental_clipboardWrites[0]!.text)).toEqual(defaultLayout());
 
     fireEvent.click(screen.getByRole("button", { name: "Import…" }));
-    const box = screen.getByLabelText(/A layout exported from Duo Rail/);
+    const box = screen.getByLabelText(/A layout exported from Duo Rail Plus/);
     fireEvent.change(box, { target: { value: "{ nope" } });
     expect(screen.getByRole("button", { name: "Use this layout" })).toHaveProperty("disabled", true);
     const imported: Layout = { version: 1, folded: { buttons: [{ id: "f", label: "Forward", icon: "ArrowRight", action: { kind: "forward" } }] }, unfolded: { buttons: [] } };

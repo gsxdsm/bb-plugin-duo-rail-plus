@@ -15,6 +15,10 @@ import {
 import { Fragment, forwardRef, useEffect, useMemo, useRef, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { useExpansion } from "../expansion";
+import { DuoUsageRailOverlay } from "../usage-rings";
+import { railOptions } from "../shared/plus";
+import { normalizeClearance, stripSide } from "../shared/placement";
 import { Button } from "../components/ui/button";
 import {
   DropdownMenu,
@@ -316,10 +320,16 @@ export function DuoRail() {
   // Nothing until the layout is read, so a custom rail does not flash the default buttons first.
   const { layout } = useStoredLayout();
   const buttons = layout?.[display].buttons ?? [];
-  const placement = railPlacement({
+  const options = railOptions(settings.values ?? {}, display);
+  const { expanded, metrics } = useExpansion();
+  const side = stripSide(viewport.insets);
+  const clearance = Math.max(normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]),
+    metrics ? metrics.controlsBottom + 12 : 0);
+  const placement = expanded ? null : railPlacement({
+    options: {...options, below: options.show && options.below},
     insets: viewport.insets,
     viewportHeight: viewport.height,
-    cameraClearance: settings.values?.[CLEARANCE_SETTINGS[display]],
+    cameraClearance: clearance,
     defaultClearance: DEFAULT_CLEARANCES[display],
     buttonCount: buttons.length,
   });
@@ -338,9 +348,19 @@ export function DuoRail() {
   const showDebug = (settings.values?.[DEBUG_SETTING] ?? DEFAULT_SHOW_DEBUG) === true;
   const laneOn = (settings.values?.[SCROLL_LANE_SETTING] ?? DEFAULT_SCROLL_LANE) === true;
   const lane = laneOn ? laneGeometry(placement, buttons.length, viewport.height) : null;
+  const column = placement ? buttons.length * placement.buttonSize + (buttons.length - 1) * placement.gap : 0;
+  const top = placement && options.below ? viewport.height - placement.bottom : clearance - 12;
+  const bottom = placement && !options.below ? placement.bottom + column + 8 : viewport.insets.bottom + options.margin;
+  const usage = expanded ? metrics : side && !covered ? {
+    viewportWidth: window.innerWidth, viewportHeight: viewport.height, viewportTop: 0,
+    safeAreaBottom: viewport.insets.bottom, railSide: side, railWidth: viewport.insets[side],
+    centre: side === "left" ? viewport.insets.left / 2 : window.innerWidth - viewport.insets.right / 2,
+    controlsBottom: top, stackBottom: viewport.height - bottom,
+  } : null;
   return (
     <>
       <div ref={probe} aria-hidden style={PROBE_STYLE} data-testid="duo-rail-probe" />
+      {options.show && usage && <DuoUsageRailOverlay metrics={usage} display={display} />}
       {placement !== null && (
         <nav
           ref={rail}

@@ -1,28 +1,28 @@
 {
-  "name": "@gpambrozio/bb-plugin-duo-rail",
-  "version": "0.5.0",
+  "name": "bb-plugin-duo-rail-plus",
+  "version": "1.0.0",
   "keywords": [
     "iphone",
     "iphone-duo",
     "foldable",
-    "phone",
     "mobile",
-    "ios",
     "buttons",
     "shortcuts",
     "toolbar",
-    "navigation"
+    "navigation",
+    "usage",
+    "quota",
+    "bb-plugin"
   ],
-  "license": "MIT",
-  "author": "gpambrozio (https://github.com/gpambrozio)",
-  "homepage": "https://github.com/gpambrozio/bb-plugins/tree/main/duo-rail#readme",
+  "license": "(MIT AND Apache-2.0)",
+  "author": "gsxdsm",
+  "homepage": "https://github.com/gsxdsm/bb-plugin-duo-rail-plus",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gpambrozio/bb-plugins.git",
-    "directory": "duo-rail"
+    "url": "git+https://github.com/gsxdsm/bb-plugin-duo-rail-plus.git"
   },
   "bugs": {
-    "url": "https://github.com/gpambrozio/bb-plugins/issues"
+    "url": "https://github.com/gsxdsm/bb-plugin-duo-rail-plus/issues"
   },
   "type": "module",
   "engines": {
@@ -47,11 +47,15 @@
     "PLUGIN_OVERVIEW.md",
     "CHANGELOG.md",
     "!**/*.test.ts",
-    "!**/*.test.tsx"
+    "!**/*.test.tsx",
+    "*.ts",
+    "*.tsx",
+    "LICENSE-APACHE",
+    "screenshots/"
   ],
   "bb": {
-    "name": "Duo Rail",
-    "description": "Put bb's controls, your choice of them, in the empty strip below the camera on both of the iPhone Duo's displays.",
+    "name": "Duo Rail Plus",
+    "description": "Customize iPhone Duo buttons, track weekly limits with pace rings and graphs, and expand chat into the side rail.",
     "branding": {
       "icon": "Smartphone"
     },
@@ -61,7 +65,11 @@
   "bbMarketplace": {
     "category": "themes-and-appearance",
     "secondaryCategories": [
-      "thread-management"
+      "thread-management",
+      "token-usage-and-limits"
+    ],
+    "screenshots": [
+      "./screenshots/weekly-pace.png"
     ]
   },
   "dependencies": {

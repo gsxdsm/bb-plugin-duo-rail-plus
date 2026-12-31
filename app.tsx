@@ -6,6 +6,7 @@
 // See AGENTS.md.
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 
+import { registerExpansion } from "./expansion";
 import { ButtonsEditor } from "./app/editor";
 import { DuoRail } from "./app/rail";
 import { sidebarBridge } from "./app/sidebar-bridge";
@@ -13,6 +14,7 @@ import { SidebarPagesDisclosure } from "./app/sidebar-pages-disclosure";
 
 export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({ id: "rail", component: DuoRail });
+  registerExpansion(app);
   app.slots.settingsSection({
     id: "buttons",
     title: "Buttons",
@@ -24,7 +26,7 @@ export default definePluginApp((app) => {
     app.experimental_sidebarFooter.register({
       kind: "disclosure",
       id: "sidebar-pages",
-      label: "Duo Rail",
+      label: "Duo Rail Plus",
       icon: "Smartphone",
       component: SidebarPagesDisclosure,
     }),

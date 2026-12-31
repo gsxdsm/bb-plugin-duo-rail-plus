@@ -1,5 +1,5 @@
 /**
- * What this bb's app offers beyond bb 0.49, the oldest Duo Rail runs on.
+ * What this bb's app offers beyond bb 0.49, the oldest Duo Rail Plus runs on.
  *
  * bb 0.51 brought bb's Archive and Delete flows (`experimental_useThreadRequests`), a route to bb's own
  * Settings (`useBbNavigate().experimental_toSettings`), and thread actions that read only the target's

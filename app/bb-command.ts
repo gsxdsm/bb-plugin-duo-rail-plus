@@ -78,7 +78,7 @@ const SUMMARY_CHARS = 600;
 export type BbCommandResult =
   | { outcome: "finished"; exitCode: number; output: string }
   | { outcome: "timed-out"; output: string }
-  /** The page went away (or Duo Rail reloaded) first; the terminal was closed, which stops the command. */
+  /** The page went away (or Duo Rail Plus reloaded) first; the terminal was closed, which stops the command. */
   | { outcome: "cancelled"; output: string }
   | { outcome: "unavailable"; reason: string };
 

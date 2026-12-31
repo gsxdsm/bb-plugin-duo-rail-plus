@@ -1,3 +1,9 @@
+# Duo Rail Plus 1.0.0
+
+Combines Duo Rail 0.5.0 shortcuts with configurable usage rings, weekly pace charts and optional chat expansion.
+
+## Upstream history
+
 # Changelog
 
 Notable changes to `duo-rail`. The other plugins in this repository version separately.

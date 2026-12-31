@@ -391,7 +391,7 @@ describe("the sidebar bridge", () => {
     await expect(listed).resolves.toMatchObject({ outcome: "listed" });
   });
 
-  it("cancels everything when Duo Rail unloads", async () => {
+  it("cancels everything when Duo Rail Plus unloads", async () => {
     const { bridge, activate, navigation } = harness();
     const opened = bridge.open("terminals/terminals");
     const listed = bridge.list();
@@ -427,12 +427,12 @@ describe("reportSidebarOpen", () => {
 
   it("says plainly when the page is gone, and what to do", () => {
     expect(report({ outcome: "missing", pages: [] })).toEqual([
-      ["Terminals: that page is no longer in bb's sidebar", { description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail's settings." }],
+      ["Terminals: that page is no longer in bb's sidebar", { description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail Plus's settings." }],
     ]);
   });
 
   it("says plainly when the sidebar did not answer", () => {
-    expect(report({ outcome: "unreachable" })).toEqual([["Could not open Terminals", { description: "bb's sidebar did not answer, so Duo Rail could not reach its pages." }]]);
+    expect(report({ outcome: "unreachable" })).toEqual([["Could not open Terminals", { description: "bb's sidebar did not answer, so Duo Rail Plus could not reach its pages." }]]);
   });
 
   it("says when the page is unavailable or still loading", () => {

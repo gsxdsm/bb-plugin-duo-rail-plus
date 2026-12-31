@@ -63,7 +63,7 @@ export function isAvailable(kind: ActionKind, features: BbFeatures): boolean {
   return needs === undefined || features[needs];
 }
 
-/** Whether this bb shows this settings section (null is Duo Rail's own page, which every bb has). */
+/** Whether this bb shows this settings section (null is Duo Rail Plus's own page, which every bb has). */
 export function isSectionAvailable(section: SettingsSection | null, features: BbFeatures): boolean {
   return section !== "devices" || features.devicesSettings;
 }
@@ -95,8 +95,8 @@ export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   updates: "Updates",
 };
 
-/** A settings button's page, by name: a section of bb's, or Duo Rail's own (null). */
-const settingsPageName = (section: SettingsSection | null): string => (section === null ? "Duo Rail" : SETTINGS_SECTION_LABELS[section]);
+/** A settings button's page, by name: a section of bb's, or Duo Rail Plus's own (null). */
+const settingsPageName = (section: SettingsSection | null): string => (section === null ? "Duo Rail Plus" : SETTINGS_SECTION_LABELS[section]);
 
 export function choiceFor(kind: ActionKind): ActionChoice {
   const choice = ACTION_CHOICES.find((candidate) => candidate.kind === kind);
@@ -325,7 +325,7 @@ export function describeAction(action: RailAction, names: Names): string {
     case "openSidebarPage":
       return action.pageId === "" ? "Opens a sidebar page (pick one)" : `Opens ${names.sidebarPage(action.pageId) ?? "a page that is no longer in the sidebar"}`;
     case "settings":
-      return action.section === null ? "Opens Duo Rail's settings" : `Opens bb's ${SETTINGS_SECTION_LABELS[action.section]} settings`;
+      return action.section === null ? "Opens Duo Rail Plus's settings" : `Opens bb's ${SETTINGS_SECTION_LABELS[action.section]} settings`;
     case "archiveThread":
       return "Archives the open thread, as bb's thread menu does";
     case "menu":

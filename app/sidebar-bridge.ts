@@ -3,7 +3,7 @@
 //
 // `experimental_useSidebarNavigation()` lists the sidebar's pages and opens one, but only inside bb's
 // sidebar: outside it, it returns no items and actions that do nothing, and the rail and the editor are
-// outside it. So Duo Rail registers a sidebar-footer disclosure (app.tsx), whose component bb draws inside
+// outside it. So Duo Rail Plus registers a sidebar-footer disclosure (app.tsx), whose component bb draws inside
 // the sidebar, and only while the disclosure is open. A request opens the disclosure through its controller;
 // the component (sidebar-pages-disclosure.tsx) hands the bridge the sidebar's navigation, the bridge answers
 // every waiting request (opens the page, or lists the pages) and the component closes the disclosure.
@@ -50,7 +50,7 @@ export type OpenOutcome =
   | { outcome: "unreachable" }
   /** A later request to open a page came before this one was answered. */
   | { outcome: "superseded" }
-  /** The disclosure closed before the page could open, or Duo Rail unloaded. Nothing to report. */
+  /** The disclosure closed before the page could open, or Duo Rail Plus unloaded. Nothing to report. */
   | { outcome: "cancelled" };
 
 export type ListOutcome = { outcome: "listed"; pages: readonly SidebarPage[] } | { outcome: "unreachable" } | { outcome: "cancelled" };
@@ -91,7 +91,7 @@ export interface SidebarBridge {
    * that came after it last served stay, and their own opening of the disclosure answers them.
    */
   closed(): void;
-  /** Cancels every waiting request, as when Duo Rail unloads. */
+  /** Cancels every waiting request, as when Duo Rail Plus unloads. */
   cancelAll(): void;
   /** For `useSyncExternalStore`: changes whenever a request starts. */
   subscribe(listener: () => void): () => void;
@@ -295,7 +295,7 @@ export function reportSidebarOpen(notify: Notify, name: string, result: OpenOutc
       return;
     case "missing":
       notify.error(`${name}: that page is no longer in bb's sidebar`, {
-        description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail's settings.",
+        description: "Its plugin may have been removed or turned off. Pick another page for this button in Duo Rail Plus's settings.",
       });
       return;
     case "unavailable":
@@ -305,9 +305,9 @@ export function reportSidebarOpen(notify: Notify, name: string, result: OpenOutc
       notify.error(`${name}: that page is still loading`, { description: `${result.page.label} has not finished loading. Try again in a moment.` });
       return;
     case "unreachable":
-      notify.error(`Could not open ${name}`, { description: "bb's sidebar did not answer, so Duo Rail could not reach its pages." });
+      notify.error(`Could not open ${name}`, { description: "bb's sidebar did not answer, so Duo Rail Plus could not reach its pages." });
   }
 }
 
-/** The one bridge of this copy of Duo Rail: the rail and the editor ask it, the footer disclosure answers. */
+/** The one bridge of this copy of Duo Rail Plus: the rail and the editor ask it, the footer disclosure answers. */
 export const sidebarBridge = createSidebarBridge();

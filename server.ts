@@ -2,6 +2,7 @@
 // plugin's own storage, behind the RPCs the rail and the Buttons editor use (shared/contract.ts). The
 // rail itself is the app overlay in app.tsx, and the editor a settings section there.
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import { defaults, hexColor } from "./pace-colors";
 import { z } from "zod";
 
 import { LAYOUT_TAG, rpcContract } from "./shared/contract";
@@ -13,6 +14,73 @@ const clearance = z.number().int().min(0).max(MAX_CAMERA_CLEARANCE);
 
 export default async function plugin(bb: BbPluginApi) {
   bb.settings.define({
+    mode: {
+      type: "select",
+      label: "Expand chat into the side rail",
+      description:
+        "Auto expands whenever a folded side rail is detected (portrait with a left or right safe-area inset). Manual adds an expand button to the rail. Off never changes the layout.",
+      options: ["auto", "manual", "off"],
+      experimental_optionLabels: {
+        auto: "Auto",
+        manual: "Manual toggle only",
+        off: "Off",
+      },
+      default: "off",
+    },
+    cameraAreaHeight: {
+      type: "number",
+      label: "Camera and status bar area height (pt)",
+      description:
+        "Height of the block at the top of the rail that holds the camera and the iOS status bar. The header stays beside it, a cap covers it, and the toggle button sits just below it. A bb iOS app that reports its window layout measures this block itself, and this value is only the fallback.",
+      experimental_schema: z.number().int().min(0).max(400),
+      default: 240,
+    },
+    showUsageRings: {
+      type: "boolean",
+      label: "Show usage rings in folded and unfolded rails",
+      default: true,
+    },
+    paceGreen: {
+      type: "string",
+      label: "Pace color · On or under pace (up to 5 points ahead)",
+      description: "Ring, meter and graph color. Enter a six-digit hex value including #.",
+      experimental_schema: hexColor,
+      default: defaults.healthy,
+    },
+    paceYellow: {
+      type: "string",
+      label: "Pace color · Over 5 through 10 points ahead",
+      description: "Ring, meter and graph color. Enter a six-digit hex value including #.",
+      experimental_schema: hexColor,
+      default: defaults.warning,
+    },
+    paceRed: {
+      type: "string",
+      label: "Pace color · More than 10 points ahead",
+      description: "Ring, meter and graph color. Enter a six-digit hex value including #.",
+      experimental_schema: hexColor,
+      default: defaults.critical,
+    },
+    sideInset: {
+      type: "number",
+      label: "Rail-side inset (pt)",
+      description:
+        "Space kept clear on the rail side while expanded. Leave at 0 to fill the rail. Raise it if the status bar or camera runs down the rail and covers the chat.",
+      experimental_schema: z.number().int().min(0).max(120),
+      default: 0,
+    },
+    foldedUsage: { type: "select", label: "Usage indicators · folded", options: ["above", "below", "hidden"], experimental_optionLabels: {above: "Above buttons", below: "Below buttons", hidden: "Hidden"}, default: "above" },
+    unfoldedUsage: { type: "select", label: "Usage indicators · unfolded", options: ["above", "below", "hidden"], experimental_optionLabels: {above: "Above buttons", below: "Below buttons", hidden: "Hidden"}, default: "above" },
+    buttonSize: { type: "number", label: "Button size (pt)", default: 48, experimental_schema: z.number().int().min(44).max(72) },
+    buttonGap: { type: "number", label: "Button spacing (pt)", default: 6, experimental_schema: z.number().int().min(0).max(32) },
+    bottomMargin: { type: "number", label: "Bottom margin (pt)", default: 8, experimental_schema: z.number().int().min(0).max(100) },
+    ringSize: { type: "number", label: "Ring size (pt)", default: 43, experimental_schema: z.number().int().min(38).max(64) },
+    ringGap: { type: "number", label: "Ring spacing (pt)", default: 8, experimental_schema: z.number().int().min(0).max(32) },
+    providerOrder: { type: "string", label: "Provider order", description: "Comma-separated IDs, e.g. codex, acp-antigravity, claude-code. Others follow in source order.", default: "" },
+    hiddenRings: { type: "string", label: "Hide indicators", description: "Comma-separated provider IDs to omit only from this rail.", default: "" },
+    showCountdown: { type: "boolean", label: "Show reset countdowns", default: true },
+    showTicks: { type: "boolean", label: "Show pace marks on rings", default: true },
+
     [CAMERA_CLEARANCE_SETTING]: {
       type: "number",
       label: "Space for the camera, folded (points)",

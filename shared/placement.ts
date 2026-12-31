@@ -49,6 +49,7 @@ export interface PlacementInput {
   defaultClearance: number;
   /** How many buttons the rail shows. */
   buttonCount: number;
+  options?: {size: number; gap: number; margin: number; below: boolean};
 }
 
 /** Apple's minimum touch target. A strip narrower than this cannot hold a button. */
@@ -89,13 +90,14 @@ export function railPlacement(input: PlacementInput): RailPlacement | null {
   const side = stripSide(input.insets);
   if (side === null) return null;
   const width = input.insets[side];
-  const buttonSize = Math.min(BUTTON_SIZE, width);
+  const buttonSize = Math.min(input.options?.size ?? BUTTON_SIZE, width);
   const cameraGap = normalizeClearance(input.cameraClearance, input.defaultClearance);
-  const bottom = input.insets.bottom + BOTTOM_MARGIN;
-  const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * BUTTON_GAP;
+  const bottom = input.insets.bottom + (input.options?.margin ?? BOTTOM_MARGIN);
+  const gap = input.options?.gap ?? BUTTON_GAP;
+  const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * gap;
   // Between the camera gap and the home indicator, or not at all: a cut-off button is worse than none.
   if (input.viewportHeight - bottom - column < cameraGap) return null;
-  return { side, width, bottom, cameraGap, buttonSize, gap: BUTTON_GAP };
+  return { side, width, bottom: input.options?.below ? input.viewportHeight - cameraGap - column : bottom, cameraGap, buttonSize, gap };
 }
 
 /** Clear space between the scroll lane's bottom edge and the top button. */

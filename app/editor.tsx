@@ -1,4 +1,4 @@
-// The Buttons section of Duo Rail's settings page: which buttons each display's rail shows, in what
+// The Buttons section of Duo Rail Plus's settings page: which buttons each display's rail shows, in what
 // order, with what symbol, and what each does. It edits a draft and saves it through the plugin's
 // `layout.set` RPC into the plugin's storage on the bb server, so the rail on every device follows it.
 import {
@@ -256,7 +256,7 @@ function SidebarPageField({ pageId, sidebar, onChange }: { pageId: string; sideb
   const hint =
     sidebar.pages === null && !sidebar.unreachable
       ? "Listing bb's sidebar pages…"
-      : "A page from bb's sidebar: another plugin's, such as Terminals, or bb's own. Duo Rail reaches them through its item in the sidebar's footer, which you can hide.";
+      : "A page from bb's sidebar: another plugin's, such as Terminals, or bb's own. Duo Rail Plus reaches them through its item in the sidebar's footer, which you can hide.";
   return (
     <div className="flex flex-col gap-1">
       <Field label="Sidebar page" hint={hint}>
@@ -291,14 +291,14 @@ function SettingsPageField({ section, onChange }: { section: SettingsSection | n
   const available = isSectionAvailable(section, features);
   return (
     <div className="flex flex-col gap-1">
-      <Field label="Settings page" hint="Opens bb's Settings at this section, or Duo Rail's own settings, where these buttons are set.">
+      <Field label="Settings page" hint="Opens bb's Settings at this section, or Duo Rail Plus's own settings, where these buttons are set.">
         {(id) => (
           <PickOne
             id={id}
             value={section ?? ""}
             options={SETTINGS_OPTIONS.filter((option) => isSectionAvailable(option.value, features))}
             missing={section === null ? "" : `${SETTINGS_SECTION_LABELS[section]} (not in this bb's Settings)`}
-            none="Duo Rail's settings"
+            none="Duo Rail Plus's settings"
             onChange={(value) => onChange(value === "" ? null : (value as SettingsSection))}
           />
         )}
@@ -724,7 +724,7 @@ function ExportImport({ current, onImport }: { current: Layout; onImport(layout:
       {importing && (
         <div className="flex flex-col gap-2">
           <label htmlFor={id} className="text-xs text-muted-foreground">
-            A layout exported from Duo Rail. It replaces both displays' buttons here; Save keeps it.
+            A layout exported from Duo Rail Plus. It replaces both displays' buttons here; Save keeps it.
           </label>
           <textarea
             id={id}

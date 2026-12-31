@@ -118,16 +118,16 @@ describe("the settings and archive actions", () => {
     expect(newButton([], "archiveThread")).toEqual({ id: "archiveThread", label: "Archive thread", icon: "Archive", action: { kind: "archiveThread" } });
   });
 
-  it("name a settings button after its page, bb's section or Duo Rail's own", () => {
+  it("name a settings button after its page, bb's section or Duo Rail Plus's own", () => {
     expect(suggestedLabel({ kind: "settings", section: "appearance" }, names)).toBe("Appearance settings");
-    expect(suggestedLabel({ kind: "settings", section: null }, names)).toBe("Duo Rail settings");
+    expect(suggestedLabel({ kind: "settings", section: null }, names)).toBe("Duo Rail Plus settings");
     const button = newButton([], "settings");
     expect(withAction(button, { kind: "settings", section: "machines" }, names).label).toBe("Machines settings");
   });
 
   it("say what they do", () => {
     expect(describeAction({ kind: "settings", section: "keyboard" }, names)).toBe("Opens bb's Keyboard settings");
-    expect(describeAction({ kind: "settings", section: null }, names)).toBe("Opens Duo Rail's settings");
+    expect(describeAction({ kind: "settings", section: null }, names)).toBe("Opens Duo Rail Plus's settings");
     expect(describeAction({ kind: "archiveThread" }, names)).toBe("Archives the open thread, as bb's thread menu does");
   });
 

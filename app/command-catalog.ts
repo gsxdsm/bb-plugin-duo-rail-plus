@@ -134,7 +134,7 @@ export async function loadCommandCatalog(sdk: Sdk, plugins: readonly PluginComma
   const names = plugins.map((plugin) => plugin.name);
   let result;
   try {
-    result = await runBbScript(sdk, CATALOG_SCRIPT, names, { title: "Duo Rail: list bb commands", ...options });
+    result = await runBbScript(sdk, CATALOG_SCRIPT, names, { title: "Duo Rail Plus: list bb commands", ...options });
   } catch (error: unknown) {
     return { commands: topLevel, problem: `bb's commands could not be listed: ${error instanceof Error ? error.message : String(error)}` };
   }

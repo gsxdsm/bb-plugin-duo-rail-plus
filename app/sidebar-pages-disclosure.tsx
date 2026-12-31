@@ -20,7 +20,7 @@ export function SidebarPagesDisclosure({ dismiss }: ExperimentalSidebarFooterDis
   // Opened by the owner from the footer: say what it is for.
   return (
     <p className="px-2 py-1 text-xs text-muted-foreground" data-testid="duo-rail-sidebar-pages">
-      Duo Rail's buttons open bb's sidebar pages through this item. You can hide it from the footer; the buttons keep working.
+      Duo Rail Plus's buttons open bb's sidebar pages through this item. You can hide it from the footer; the buttons keep working.
     </p>
   );
 }

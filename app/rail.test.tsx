@@ -87,7 +87,7 @@ const SIDEBAR_PAGES = [
   badge: null,
 }));
 
-/** Draws Duo Rail's sidebar-footer disclosure, as bb does when it is opened, over `items`. */
+/** Draws Duo Rail Plus's sidebar-footer disclosure, as bb does when it is opened, over `items`. */
 async function drawFooterDisclosure(items = SIDEBAR_PAGES) {
   const app = await loadPluginApp(() => import("../app"));
   const item = app.experimentalSidebarFooterItems.find((entry) => entry.id === "sidebar-pages");
@@ -414,19 +414,19 @@ describe("the rail", () => {
 describe("bb's Settings and Archive (bb 0.51)", () => {
   const PIN = { id: "pin", label: "Pin", icon: "Pin", action: { kind: "threadAction", key: "bb--core/pin" } } as const;
   const SETTINGS = { id: "s", label: "Appearance settings", icon: "Settings", action: { kind: "settings", section: "appearance" } } as const;
-  const OWN_SETTINGS = { id: "own", label: "Duo Rail settings", icon: "Settings", action: { kind: "settings", section: null } } as const;
+  const OWN_SETTINGS = { id: "own", label: "Duo Rail Plus settings", icon: "Settings", action: { kind: "settings", section: null } } as const;
   const ARCHIVE = { id: "a", label: "Archive thread", icon: "Archive", action: { kind: "archiveThread" } } as const;
   const pinAction = (run: () => Promise<void>) => [{ key: "bb--core/pin", pluginId: "bb--core", group: "1_state", action: { label: "Pin", icon: "Pin", run } }];
 
-  it("opens bb's Settings at a section, and Duo Rail's own settings, as a button and as a menu item", async () => {
+  it("opens bb's Settings at a section, and Duo Rail Plus's own settings, as a button and as a menu item", async () => {
     const slot = await renderRail({
       stored: layout([SETTINGS, { id: "m", label: "Menu", icon: "MoreHorizontal", action: { kind: "menu", items: [OWN_SETTINGS] } }]),
     });
     fireEvent.click(screen.getByRole("button", { name: "Appearance settings" }));
     fireEvent.pointerDown(screen.getByRole("button", { name: "Menu" }), { button: 0, ctrlKey: false });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Duo Rail settings" }));
-    // toEqual reads a missing target as undefined: Duo Rail's own page is the call with none.
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Duo Rail Plus settings" }));
+    // toEqual reads a missing target as undefined: Duo Rail Plus's own page is the call with none.
     expect(slot.inspection.navigateCalls).toEqual([
       { method: "experimental_toSettings", target: { section: "appearance" } },
       { method: "experimental_toSettings", target: undefined },
@@ -511,7 +511,7 @@ describe("bb's Settings and Archive (bb 0.51)", () => {
       }
       fireEvent.pointerDown(screen.getByRole("button", { name: "Menu" }), { button: 0, ctrlKey: false });
       fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-      for (const name of ["Duo Rail settings", "Archive thread"]) {
+      for (const name of ["Duo Rail Plus settings", "Archive thread"]) {
         expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
       }
       expect(slot.inspection.navigateCalls).toEqual([]);
@@ -634,11 +634,11 @@ describe("sidebar pages", () => {
 });
 
 describe("the sidebar-footer item", () => {
-  it("is a disclosure named Duo Rail, which says what it is for when the owner opens it", async () => {
+  it("is a disclosure named Duo Rail Plus, which says what it is for when the owner opens it", async () => {
     const { slot, dismiss } = await drawFooterDisclosure();
     expect(slot.getByTestId("duo-rail-sidebar-pages").textContent).toMatch(/hide it from the footer; the buttons keep working/);
     expect(dismiss).not.toHaveBeenCalled();
     const app = await loadPluginApp(() => import("../app"));
-    expect(app.experimentalSidebarFooterItems.map((item) => ({ id: item.id, label: item.label, kind: item.kind }))).toEqual([{ id: "sidebar-pages", label: "Duo Rail", kind: "disclosure" }]);
+    expect(app.experimentalSidebarFooterItems.map((item) => ({ id: item.id, label: item.label, kind: item.kind }))).toEqual([{ id: "sidebar-pages", label: "Duo Rail Plus", kind: "disclosure" }]);
   });
 });

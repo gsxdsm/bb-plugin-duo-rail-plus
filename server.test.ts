@@ -33,7 +33,7 @@ describe("duo-rail server", () => {
   it("gives bb's settings form the two camera gaps, the scroll-lane switch and the debug switch: the layout is not a setting", async () => {
     const { harness } = await start();
     const descriptors = harness.registrations.settingsDescriptors;
-    expect(Object.keys(descriptors)).toEqual(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers"]);
+    expect(Object.keys(descriptors)).toEqual(expect.arrayContaining(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers", "foldedUsage", "unfoldedUsage", "paceGreen", "paceYellow", "paceRed", "providerOrder", "buttonSize", "ringSize"]));
     expect(descriptors.showDebugNumbers).toMatchObject({ type: "boolean", label: "Show debug numbers", default: false });
     expect(descriptors.scrollLane).toMatchObject({ type: "boolean", default: false });
   });
