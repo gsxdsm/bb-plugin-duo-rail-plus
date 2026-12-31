@@ -1,3 +1,10 @@
+# Duo Rail Plus 1.3.0
+
+- Choose a long-press action and thread status dot for each button. Hold Expand or Restore to switch threads.
+- Restore the rail beside the scroll arrows. Optionally show Expand there too.
+- Keep chat expanded while typing, remove the white overlay covering messages and prevent Restore from flashing during sends.
+- Keep the Settings scrollbar and hide the duplicate rail indicator.
+
 # Duo Rail Plus 1.2.0
 
 - Expand chat from either display and restore it from the bottom of the side rail.
