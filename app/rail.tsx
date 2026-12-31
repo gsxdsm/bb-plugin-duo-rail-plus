@@ -226,7 +226,7 @@ function DisabledRow({ item }: { item: MenuItem }) {
   );
 }
 
-function MenuRows({ items }: { items: readonly MenuItem[] }) {
+function MenuRows({ items, showSettings }: { items: readonly MenuItem[]; showSettings: boolean }) {
   const deps = useActionDeps();
   const thread = useOpenThread();
   const features = useBbFeatures();
@@ -234,6 +234,15 @@ function MenuRows({ items }: { items: readonly MenuItem[] }) {
   const isSection = (item: MenuItem) => item.action.kind === "recentThreads";
   return (
     <>
+      {showSettings && features.settings && !items.some(({ action }) => action.kind === "settings" && action.section === null) && (
+        <>
+          <DropdownMenuItem onSelect={() => runAction({ kind: "settings", section: null }, deps, "Duo Rail Plus settings")}>
+            <ActionIcon icon="Settings" />
+            Duo Rail Plus settings
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      )}
       {items.map((item, index) => {
         const separated = index > 0 && (isSection(item) || isSection(items[index - 1] as MenuItem));
         let row: ReactNode;
@@ -282,7 +291,7 @@ function MenuButton({ label, icon, items, size, side }: { label: string; icon: s
       </DropdownMenuTrigger>
       {picker}
       <DropdownMenuContent side={menuSide(side)} align="end" mobileTitle={label}>
-        <MenuRows items={items} />
+        <MenuRows items={items} showSettings={icon === "MoreHorizontal"} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

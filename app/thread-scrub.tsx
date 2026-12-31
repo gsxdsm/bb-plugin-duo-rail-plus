@@ -6,7 +6,7 @@ import { usePortalScopeProps } from "../lib/portal-scope";
 import { recentThreads, type RecentThread } from "./recent";
 import type { RailSide } from "../shared/placement";
 
-type Popup = { rows: RecentThread[]; top: number; left: number; width: number };
+type Popup = { rows: RecentThread[]; visible: number; top: number; left: number; width: number };
 
 export function useThreadScrub(count: number, side: RailSide, delay: number, openMenu: () => void) {
   const { threads } = experimental_useSidebarThreads();
@@ -14,7 +14,23 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
   const navigate = useBbNavigate();
   const scope = usePortalScopeProps();
   const [popup, setPopup] = useState<Popup | null>(null);
-  const [active, setActive] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const edgeTimer = useRef<number | undefined>(undefined);
+  const edge = useRef(0);
+  const visibleRows = popup?.rows.slice(offset, offset + popup.visible) ?? [];
+
+  function holdEdge(direction: number) {
+    if (edge.current === direction) return;
+    edge.current = direction;
+    window.clearInterval(edgeTimer.current);
+    if (!popup || !direction || popup.rows.length <= popup.visible) return;
+    const last = popup.rows.length - popup.visible;
+    edgeTimer.current = window.setInterval(() => {
+      setOffset(current => Math.max(0, Math.min(last, current + direction)));
+    }, 350);
+  }
+
   const list = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null);
   const suppressClick = useRef(false);
@@ -25,7 +41,9 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
     press.current = null;
     suppressClick.current = true;
     setPopup(null);
-    setActive(null);
+    holdEdge(0);
+    setHover(null);
+    setOffset(0);
   }
 
   useEffect(() => {
@@ -42,10 +60,21 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
   }, [count, side, threadId, delay]);
 
   function hit(e: PointerEvent) {
-    for (const row of Array.from(list.current?.querySelectorAll<HTMLElement>("[data-thread-id]") ?? [])) {
+    const rows = list.current?.querySelectorAll<HTMLElement>("[data-thread-id]");
+    if (!rows) return null;
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index]!;
       const r = row.getBoundingClientRect();
       if (e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom)
-        return row.dataset.threadId ?? null;
+        return { index, direction: index === 0 && e.clientY < r.top + 18 ? -1 :
+          index === rows.length - 1 && e.clientY >= r.bottom - 18 ? 1 : 0 };
+    }
+    // The title and bottom padding are safe places to hold without
+    // selecting a thread when the finger lifts.
+    const box = list.current?.getBoundingClientRect();
+    if (box && e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom) {
+      if (e.clientY < box.top + 37) return { index: null, direction: -1 };
+      if (e.clientY >= box.bottom - 7) return { index: null, direction: 1 };
     }
     return null;
   }
@@ -67,23 +96,29 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
         const view = window.visualViewport;
         const height = view?.height ?? window.innerHeight;
         const first = (view?.offsetTop ?? 0) + 8;
-        const rows = recentThreads(threads, threadId, Math.min(count, Math.max(1, Math.floor((height - 60) / 46))));
+        const rows = recentThreads(threads, threadId, threads.length);
+        const visible = Math.min(rows.length, count, Math.max(1, Math.floor((height - 60) / 46)));
         const width = Math.min(332, (side === "right" ? box.left : window.innerWidth - box.right) - 20);
         const left = side === "right" ? box.left - width - 10 : box.right + 10;
-        const h = 44 + Math.max(1, rows.length) * 46;
-        setPopup({ rows, width, left, top: Math.max(first, Math.min(box.top - h / 2 + box.height / 2, first + height - h - 16)) });
+        const h = 44 + Math.max(1, visible) * 46;
+        setPopup({ rows, visible, width, left, top: Math.max(first, Math.min(box.top - h / 2 + box.height / 2, first + height - h - 16)) });
       }, delay);
       press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, timer };
     },
     onPointerMove(e: PointerEvent<HTMLButtonElement>) {
       const p = press.current;
       if (!p || p.id !== e.pointerId) return;
-      if (popup) setActive(hit(e));
+      if (popup) {
+        const target = hit(e);
+        setHover(target?.index ?? null);
+        holdEdge(target?.direction ?? 0);
+      }
       else if (!suppressClick.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) cancel();
     },
     onPointerUp(e: PointerEvent<HTMLButtonElement>) {
       if (press.current?.id !== e.pointerId) return;
-      const selected = hit(e);
+      const target = hit(e);
+      const selected = target?.index != null ? visibleRows[target.index]?.id : null;
       const tap = !suppressClick.current;
       cancel();
       suppressClick.current = !tap;
@@ -105,10 +140,14 @@ export function useThreadScrub(count: number, side: RailSide, delay: number, ope
   const picker = popup && createPortal(
     <div {...scope} ref={list} role="listbox" aria-label="Recent threads" className="rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
       style={{ position:"fixed", pointerEvents:"none", zIndex:49, top:popup.top, left:popup.left, width:popup.width, padding:6 }}>
-      <div className="px-2 text-xs font-semibold text-muted-foreground" style={{lineHeight:"30px"}}>Recent threads</div>
+      <div className="px-2 text-xs font-semibold text-muted-foreground" style={{lineHeight:"30px"}}>Recent threads
+        {popup.rows.length > popup.visible && <span className="float-right">
+          {offset > 0 && "↑ "}{offset + 1}–{offset + popup.visible} of {popup.rows.length}{offset + popup.visible < popup.rows.length && " ↓"}
+        </span>}
+      </div>
       {popup.rows.length === 0 && <div className="px-2 text-sm">No other threads</div>}
-      {popup.rows.map(row => <div key={row.id} role="option" aria-selected={row.id === active} data-thread-id={row.id}
-        className="flex items-center gap-2 rounded-lg px-2 text-sm" style={{height:46, background:row.id === active ? "var(--primary)" : undefined, color:row.id === active ? "var(--primary-foreground)" : undefined}}>
+      {visibleRows.map((row, index) => <div key={row.id} role="option" aria-selected={index === hover} data-thread-id={row.id}
+        className="flex items-center gap-2 rounded-lg px-2 text-sm" style={{height:46, background:index === hover ? "var(--primary)" : undefined, color:index === hover ? "var(--primary-foreground)" : undefined}}>
         <span className="truncate">{row.title}</span>{row.needsAttention && <span className="ml-auto">●</span>}
       </div>)}
     </div>, document.body);

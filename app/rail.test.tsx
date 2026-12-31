@@ -798,7 +798,7 @@ it.each([true, false])("selects by holding More and dragging without reopening t
 
 it.each([true, false])("dismisses the composer keyboard on a quick More tap (compact %s)", async compact => {
   setCompact(compact);
-  await renderRail();
+  const slot = await renderRail();
   const composer = document.body.appendChild(document.createElement("textarea"));
   try {
     composer.focus();
@@ -810,5 +810,39 @@ it.each([true, false])("dismisses the composer keyboard on a quick More tap (com
     fireEvent.click(more,{detail:1});
     expect(blur).toHaveBeenCalled();
     expect(await screen.findByText("Recent threads")).toBeTruthy();
+    fireEvent.click(await screen.findByText("Duo Rail Plus settings"));
+    expect(slot.inspection.navigateCalls).toEqual([{ method: "experimental_toSettings", target: undefined }]);
   } finally { composer.remove(); }
+});
+
+it("scrolls while held at either edge of More and selects the visible row on release", async () => {
+  const threads = Array.from({ length: 8 }, (_, i) => ({
+    ...(PIN_TARGET_THREAD as object), id: "recent-" + i, displayTitle: "Row " + i, latestAttentionAt: 100 - i,
+  } as typeof PIN_TARGET_THREAD));
+  const slot = await renderRail({ sidebarThreads: { threads } });
+  const more = screen.getByRole("button", { name: "More" });
+  const pointer = { button: 0, isPrimary: true, pointerId: 77, pointerType: "touch", clientX: 100, clientY: 300 };
+  vi.useFakeTimers();
+  try {
+    fireEvent.pointerDown(more, pointer);
+    act(() => vi.advanceTimersByTime(250));
+    const rows = () => screen.getAllByRole("option");
+    const move = (y: number) => {
+      rows().forEach((row, i) => { row.getBoundingClientRect = () => new DOMRect(60, 300 + i * 46, 320, 46); });
+      fireEvent.pointerMove(more, { ...pointer, clientY: y });
+    };
+    expect(rows()).toHaveLength(5);
+    move(525);
+    act(() => vi.advanceTimersByTime(700));
+    expect(screen.getByRole("option", { selected: true }).textContent).toContain("Row 6");
+    move(302);
+    act(() => vi.advanceTimersByTime(350));
+    expect(screen.getByRole("option", { selected: true }).textContent).toContain("Row 1");
+    move(400);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(rows()[0]?.textContent).toContain("Row 1");
+    fireEvent.pointerUp(more, { ...pointer, clientY: 400 });
+    expect(slot.inspection.navigateCalls).toEqual([expect.objectContaining({ method: "toThread", threadId: "recent-3" })]);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  } finally { vi.useRealTimers(); }
 });

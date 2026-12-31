@@ -6,7 +6,7 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread and More. Remove every button on a display for a rings-only layout.
 
-Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. A quick tap opens the regular menu. The picker uses the menu’s Recent threads count.
+Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. The Recent threads count sets how many rows are visible. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
 
 Enable **Hold Back to show the sidebar** to open the sidebar with a long press. A quick tap still goes back. **Long hold time (ms)** controls both Back and More. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
 
