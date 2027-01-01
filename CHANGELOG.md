@@ -1,4 +1,4 @@
-# Unreleased
+# Duo Rail Plus 1.4.1
 
 - Hide the floating Restore on Settings and plugin pages, where it covered the content.
 
