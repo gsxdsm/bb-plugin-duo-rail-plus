@@ -1,4 +1,4 @@
-# Unreleased
+# Duo Rail Plus 1.4.2
 
 - Keep the top usage ring clear of the battery icon on the unfolded display while the location arrow shows. The default **Space for the camera, unfolded** is now 120.
 - Keep the buttons on screen, smaller or scrolling, when a Live Activity leaves little room, instead of hiding the rail. This needs a bb app that reports the Dynamic Island's size; bb's released iOS app does not yet.
