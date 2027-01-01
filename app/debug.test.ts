@@ -12,9 +12,10 @@ const folded: DebugNumbers = {
 
 describe("debugLines", () => {
   it("lists the display, the gap in use, the insets, and every size the page can read", () => {
-    expect(debugLines(folded, { display: "folded", gap: 175 })).toEqual([
+    expect(debugLines(folded, { display: "folded", gap: 175, reported: null })).toEqual([
       "folded",
       "gap 175",
+      "app none",
       "inset t0 r84",
       "inset b34 l0",
       "win 466×678",
@@ -25,15 +26,19 @@ describe("debugLines", () => {
     ]);
   });
 
+  it("shows where the bb app says the island ends", () => {
+    expect(debugLines(folded, { display: "folded", gap: 277, reported: 265 })).toContain("app 265");
+  });
+
   it("keeps one decimal of a fractional value", () => {
-    const lines = debugLines({ ...folded, insets: { top: 0, right: 84.333, bottom: 20.66, left: 0 }, devicePixelRatio: 2.625 }, { display: "unfolded", gap: 110 });
+    const lines = debugLines({ ...folded, insets: { top: 0, right: 84.333, bottom: 20.66, left: 0 }, devicePixelRatio: 2.625 }, { display: "unfolded", gap: 110, reported: null });
     expect(lines).toContain("inset t0 r84.3");
     expect(lines).toContain("inset b20.7 l0");
     expect(lines).toContain("dpr 2.6");
   });
 
   it("says so when the page has no visual viewport", () => {
-    const lines = debugLines({ ...folded, visual: null }, { display: "folded", gap: 175 });
+    const lines = debugLines({ ...folded, visual: null }, { display: "folded", gap: 175, reported: null });
     expect(lines).toContain("vv none");
     expect(lines.some((line) => line.startsWith("vv@"))).toBe(false);
   });
@@ -46,6 +51,6 @@ describe("debugLines", () => {
       screen: { width: 951, height: 669 },
       devicePixelRatio: 3,
     };
-    for (const line of debugLines(wide, { display: "unfolded", gap: 110 })) expect(line.length).toBeLessThanOrEqual(15);
+    for (const line of debugLines(wide, { display: "unfolded", gap: 110, reported: null })) expect(line.length).toBeLessThanOrEqual(15);
   });
 });

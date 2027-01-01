@@ -119,17 +119,23 @@ falls back to whatever scrolls beside the strip at the finger's height, which ma
 Two settings, one per display, in the same place: **Space for the camera, folded** (default 175 points)
 and **unfolded** (default 120). The buttons stand at the bottom of the strip whatever these say; each is
 how far below the top of the screen the column may reach, and the rail hides when its buttons would reach
-higher. bb cannot tell a plugin where the camera and the clock end, or how far the Dynamic Island grows
-(nothing a page can read changes with it), so these are measured guesses. Raise one to keep the buttons
-clear of a taller island; lower it to make room for more buttons.
+higher. These are measured guesses: raise one to keep the buttons and usage rings clear of a taller
+island; lower it to make room for more buttons.
+
+A Live Activity makes the Dynamic Island grow down the strip. If the bb app reports how far, the rings and
+buttons move out of its way and back again; when room runs out, the rings
+scroll or go away, and the buttons shrink to 44 points and then scroll. bb's released iOS app does not report it yet
+([get-bb/bb#8277](https://github.com/get-bb/bb/issues/8277)), and nothing else a page can read changes, so
+until it does, raise the setting to leave room. **Show debug numbers** shows `app none` when the app does
+not report it.
 
 ## Debug numbers
 
 For now, the rail can also show small text above its top button: which display it
-thinks it is on, the camera gap in use, the four safe-area insets the page reads, the window's size, the
+thinks it is on, the camera gap in use, where the bb app says the island ends, the four safe-area insets the page reads, the window's size, the
 visual viewport's size and offset, the screen's size and its pixel ratio. They update live, on every
 resize, rotation, scroll of the visual viewport and return to bb, and twice a second besides, because an
-inset can change without any event. They showed that nothing the page can read changes with what the
+inset can change without any event. No inset or size changes with what the
 Dynamic Island shows, a Live Activity or only the clock. They are off; turn on **Show debug numbers** on
 the plugin's settings page to see them.
 

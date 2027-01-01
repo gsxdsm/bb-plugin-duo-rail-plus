@@ -1353,3 +1353,64 @@ it("starts the unfolded rings below the status icons with the location arrow sho
     expect(stack?.scrollable).toBe(false);
   } finally { vi.unstubAllGlobals(); }
 });
+
+// Measured on an iPhone Duo with a Clock timer as the Live Activity (get-bb/bb#8277). bb's released iOS app
+// does not report these regions yet; this is what the rail does with an app that does.
+it.each([
+  ["folded", true, { width: 466, height: 678 }, 174, 264.3],
+  ["unfolded", false, { width: 951, height: 669 }, 124, 224],
+] as const)("moves the %s rings out of a Live Activity's way when the app reports it, and back", async (_display, compact, size, idle, active) => {
+  const app = await loadPluginApp(() => import("../app"));
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  setCompact(compact);
+  vi.stubGlobal("innerWidth", size.width);
+  vi.stubGlobal("innerHeight", size.height);
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  viewport.current = { insets: { top: 0, right: 84, bottom: 34, left: 0 }, height: size.height };
+  const layoutWith = (bottom: number) => ({
+    verticalBar: { edge: "trailing", behavior: "automatic" },
+    occlusions: [{ x: size.width - 66.3, y: 29.3, width: 37, height: 37 }, { x: size.width - 84, y: 0, width: 84, height: bottom }],
+  });
+  let notify = (_event: unknown) => {};
+  const native = { windowLayout: layoutWith(idle), subscribe: (listener: typeof notify) => { notify = listener; return () => {}; } };
+  vi.stubGlobal("bb", { native });
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  const ringsTop = () => planUsageRailStack(JSON.parse(screen.getByTestId("weekly-usage").dataset.metrics!) as UsageRailMetrics, 6, { ringSize: 43, ringGap: 8 })!.top;
+  const report = async (bottom: number) => {
+    native.windowLayout = layoutWith(bottom);
+    await act(async () => {
+      notify({ type: "window-layout" });
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    });
+  };
+  try {
+    await renderRail();
+    const before = ringsTop();
+    expect(before).toBeGreaterThanOrEqual(idle);
+    await report(active);
+    expect(ringsTop()).toBeGreaterThanOrEqual(active);
+    expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["Back", "New thread", "Expand", "More"]);
+    await report(idle);
+    expect(ringsTop()).toBe(before);
+    if (!compact) return;
+    // Eight buttons fill the folded strip: they shrink while the activity is up instead of disappearing.
+    cleanup();
+    await renderRail({ stored: layout(Array.from({ length: 8 }, (_, index) => ({ id: `b${index}`, icon: "Plus", label: `B${index}`, action: { kind: "newThread", projectId: null } }))), settings: { mode: "off" } });
+    const sizes = () => screen.getAllByRole("button").map(button => button.style.height);
+    expect(sizes()).toEqual(Array(8).fill("48px"));
+    await report(active);
+    expect(sizes()).toEqual(Array(8).fill("44px"));
+    await report(idle);
+    expect(sizes()).toEqual(Array(8).fill("48px"));
+  } finally {
+    cleanup();
+    controller.abort();
+    act(() => { dispose?.(); });
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
+});

@@ -15,8 +15,9 @@
 //
 // The column stands on the bottom of the strip, just above the home indicator, and stacks upward. The
 // island at the top grows and shrinks (a Live Activity runs well down the strip, the clock alone does
-// not) and the page cannot see it: no inset or size changes with it. So the buttons stay as far from it
-// as they can, and the camera gap setting is only their upper limit.
+// not) and no inset or size changes with it. So the buttons stay as far from it as they can, and the
+// camera gap setting is only their upper limit. An app that reports the island's size raises that limit
+// while it is taller (see `tighten`).
 
 export interface Insets {
   top: number;
@@ -50,7 +51,9 @@ export interface PlacementInput {
   defaultClearance: number;
   /** How many buttons the rail shows. */
   buttonCount: number;
-  options?: {size: number; gap: number; margin: number; below: boolean; keyboardUp?: boolean};
+  options?: {size: number; gap: number; margin: number; below: boolean;
+    /** Short of room for a moment (keyboard, Live Activity): shrink, then scroll, instead of hiding. */
+    tighten?: boolean};
 }
 
 /** Apple's minimum touch target. A strip narrower than this cannot hold a button. */
@@ -97,17 +100,17 @@ export function railPlacement(input: PlacementInput): RailPlacement | null {
   const cameraGap = normalizeClearance(input.cameraClearance, input.defaultClearance);
   const bottom = input.insets.bottom + (input.options?.margin ?? BOTTOM_MARGIN);
   const available = input.viewportHeight - bottom - cameraGap;
-  // Tighten spacing first, then keep at least a 44pt tap target while typing.
-  const sizeLimit = input.options?.keyboardUp ? Math.max(MIN_TOUCH_TARGET, Math.floor(available / input.buttonCount)) : width;
+  // Tighten spacing first, then keep at least a 44pt tap target.
+  const sizeLimit = input.options?.tighten ? Math.max(MIN_TOUCH_TARGET, Math.floor(available / input.buttonCount)) : width;
   const buttonSize = Math.min(input.options?.size ?? BUTTON_SIZE, width, sizeLimit);
   const preferredGap = input.options?.gap ?? BUTTON_GAP;
   const spare = available - input.buttonCount * buttonSize;
-  const gap = (input.options?.below || input.options?.keyboardUp) && input.buttonCount > 1
+  const gap = (input.options?.below || input.options?.tighten) && input.buttonCount > 1
     ? Math.min(preferredGap, Math.max(0, Math.floor(spare / (input.buttonCount - 1))))
     : preferredGap;
   const column = input.buttonCount * buttonSize + Math.max(0, input.buttonCount - 1) * gap;
   if (column > available) {
-    if (!input.options?.keyboardUp || available < MIN_TOUCH_TARGET) return null;
+    if (!input.options?.tighten || available < MIN_TOUCH_TARGET) return null;
     const scrollHeight = Math.floor(available / buttonSize) * buttonSize;
     return { side, width, bottom, cameraGap, buttonSize, gap, scrollHeight };
   }

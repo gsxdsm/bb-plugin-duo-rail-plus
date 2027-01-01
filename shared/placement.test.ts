@@ -127,3 +127,22 @@ describe("normalizeClearance", () => {
     expect(normalizeClearance(undefined, DEFAULT_UNFOLDED_CAMERA_CLEARANCE)).toBe(DEFAULT_UNFOLDED_CAMERA_CLEARANCE);
   });
 });
+
+describe("tighten", () => {
+  const tight = (cameraClearance: number, buttonCount: number) =>
+    railPlacement(at({ cameraClearance, buttonCount, options: { size: 48, gap: 6, margin: BOTTOM_MARGIN, below: false, tighten: true } }));
+
+  it("changes nothing while the column fits", () => {
+    expect(tight(277, 4)).toMatchObject({ buttonSize: 48, gap: 6 });
+  });
+
+  it("closes the gaps, then shrinks to a 44pt target, then scrolls", () => {
+    expect(tight(277, 7)).toMatchObject({ buttonSize: 48, gap: 3 });
+    expect(tight(277, 8)).toMatchObject({ buttonSize: 44, gap: 1 });
+    expect(tight(277, 9)).toMatchObject({ buttonSize: 44, gap: 0, scrollHeight: 352 });
+  });
+
+  it("still hides when not one button fits", () => {
+    expect(tight(600, 1)).toBeNull();
+  });
+});

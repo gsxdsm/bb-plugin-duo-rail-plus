@@ -1,7 +1,7 @@
 // Debug numbers, drawn in the strip just above the rail's top button: everything the page can read
-// about the screen, live. They showed that nothing the page reads changes with what the Dynamic Island
-// shows (a Live Activity or only the clock), which is why the rail now stands on the bottom of the
-// strip. Behind the "Show debug numbers" setting (DEBUG_SETTING), off by default. To take it out:
+// about the screen, live. They showed that no inset or size changes with what the Dynamic Island shows
+// (a Live Activity or only the clock), which is why the rail stands on the bottom of the strip. The
+// `app` line is where the bb app says the island and status icons end, or `none` if it does not say. Behind the "Show debug numbers" setting (DEBUG_SETTING), off by default. To take it out:
 // delete this file, its line in rail.tsx and the setting.
 //
 // Laid out of the column's flow, so turning them on moves no button. Not at the very top of the strip:
@@ -39,11 +39,12 @@ const n = (value: number) => String(Math.round(value * 10) / 10);
 const size = (width: number, height: number) => `${n(width)}×${n(height)}`;
 
 /** The readout's lines: at most 15 characters, so each fits the 84 pt strip whole at 8 px monospace. */
-export function debugLines(numbers: DebugNumbers, context: { display: Display; gap: number }): string[] {
+export function debugLines(numbers: DebugNumbers, context: { display: Display; gap: number; reported: number | null }): string[] {
   const { insets, inner, visual, screen } = numbers;
   return [
     context.display,
     `gap ${n(context.gap)}`,
+    `app ${context.reported === null ? "none" : n(context.reported)}`,
     `inset t${n(insets.top)} r${n(insets.right)}`,
     `inset b${n(insets.bottom)} l${n(insets.left)}`,
     `win ${size(inner.width, inner.height)}`,
@@ -104,11 +105,11 @@ const READOUT_STYLE: CSSProperties = {
   pointerEvents: "none",
 };
 
-export function DebugReadout({ probe, display, gap }: { probe: RefObject<HTMLElement | null>; display: Display; gap: number }) {
+export function DebugReadout({ probe, display, gap, reported }: { probe: RefObject<HTMLElement | null>; display: Display; gap: number; reported: number | null }) {
   const numbers = useDebugNumbers(probe);
   return (
     <div data-testid="duo-rail-debug" aria-hidden style={READOUT_STYLE} className="font-mono text-muted-foreground">
-      {debugLines(numbers, { display, gap }).map((line, index) => (
+      {debugLines(numbers, { display, gap, reported }).map((line, index) => (
         <div key={index}>{line}</div>
       ))}
     </div>

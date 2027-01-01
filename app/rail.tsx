@@ -359,20 +359,27 @@ export function DuoRail() {
   const options = railOptions(settings.values ?? {}, display);
   const { expanded, metrics, measuredCameraBlock, restoreButton } = useExpansion();
   const side = stripSide(viewport.insets);
-  const clearance = Math.max(normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]),
-    measuredCameraBlock === null ? 0 : measuredCameraBlock + 12);
-  const place = (buttonCount: number) => expanded ? null : railPlacement({
-    options: {...options, below: options.show && options.below, keyboardUp: viewport.keyboardUp},
+  const chosenClearance = normalizeClearance(settings.values?.[CLEARANCE_SETTINGS[display]], DEFAULT_CLEARANCES[display]);
+  const clearance = Math.max(chosenClearance, measuredCameraBlock === null ? 0 : measuredCameraBlock + 12);
+  const placeAt = (buttonCount: number, cameraClearance: number, tighten: boolean) => railPlacement({
+    options: {...options, below: options.show && options.below, tighten},
     insets: viewport.keyboardUp ? {
       ...viewport.insets,
       // The keyboard covers the home indicator. Reserve only the obscured viewport.
       bottom: Math.max(0, viewport.height - (viewport.visibleBottom ?? viewport.height)),
     } : viewport.insets,
     viewportHeight: viewport.height,
-    cameraClearance: clearance,
+    cameraClearance,
     defaultClearance: DEFAULT_CLEARANCES[display],
     buttonCount,
   });
+  const place = (buttonCount: number) => {
+    if (expanded) return null;
+    if (viewport.keyboardUp) return placeAt(buttonCount, clearance, true);
+    // The setting alone decides whether the rail shows. A Live Activity only makes it tighter.
+    const usual = placeAt(buttonCount, chosenClearance, false);
+    return usual && clearance > chosenClearance ? placeAt(buttonCount, clearance, true) : usual;
+  };
   const proposedPlacement = place(proposed.length);
   // A short viewport should never lose the owner's shortcuts to an extra button.
   const buttons = proposedPlacement ? proposed : saved;
@@ -430,7 +437,7 @@ export function DuoRail() {
           {buttons.map((button) => (
             <RailItem key={button.id} button={button} size={placement.buttonSize} side={placement.side} />
           ))}
-          {showDebug && <DebugReadout probe={probe} display={display} gap={placement.cameraGap} />}
+          {showDebug && <DebugReadout probe={probe} display={display} gap={placement.cameraGap} reported={measuredCameraBlock} />}
         </nav>
       )}
       {placement !== null && lane !== null && <ScrollLane side={placement.side} width={placement.width} geometry={lane} covered={covered} gutter={gutter} />}
