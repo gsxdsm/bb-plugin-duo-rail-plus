@@ -60,8 +60,11 @@ export const BUTTON_SIZE = 48;
 export const BUTTON_GAP = 6;
 /** The folded cover screen's camera and vertical status bar end about 170 pt down. */
 export const DEFAULT_CAMERA_CLEARANCE = 175;
-/** On the unfolded display the clock and the status icons end about 100 pt down. */
-export const DEFAULT_UNFOLDED_CAMERA_CLEARANCE = 110;
+/**
+ * On the unfolded display the status icons end about 100 pt down. The location arrow pushes them lower:
+ * measured at 108 pt, and the dark backdrop iOS draws around them at 114.
+ */
+export const DEFAULT_UNFOLDED_CAMERA_CLEARANCE = 120;
 export const MAX_CAMERA_CLEARANCE = 600;
 /** Clear space between the last button and the bottom inset (the home indicator's band). */
 export const BOTTOM_MARGIN = 8;

@@ -1,3 +1,7 @@
+# Unreleased
+
+- Keep the top usage ring clear of the battery icon on the unfolded display while the location arrow shows. The default **Space for the camera, unfolded** is now 120.
+
 # Duo Rail Plus 1.4.1
 
 - Hide the floating Restore on Settings and plugin pages, where it covered the content.

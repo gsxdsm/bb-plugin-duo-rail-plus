@@ -117,7 +117,7 @@ falls back to whatever scrolls beside the strip at the finger's height, which ma
 ## Space for the camera
 
 Two settings, one per display, in the same place: **Space for the camera, folded** (default 175 points)
-and **unfolded** (default 110). The buttons stand at the bottom of the strip whatever these say; each is
+and **unfolded** (default 120). The buttons stand at the bottom of the strip whatever these say; each is
 how far below the top of the screen the column may reach, and the rail hides when its buttons would reach
 higher. bb cannot tell a plugin where the camera and the clock end, or how far the Dynamic Island grows
 (nothing a page can read changes with it), so these are measured guesses. Raise one to keep the buttons

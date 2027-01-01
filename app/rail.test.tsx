@@ -7,6 +7,7 @@ import { rpcContract } from "../shared/contract";
 import { DEFAULT_BUTTONS, defaultLayout, type Layout, type RailButton } from "../shared/layout";
 import { BOTTOM_MARGIN, type Insets } from "../shared/placement";
 import type { Viewport } from "./insets";
+import { planUsageRailStack, type UsageRailMetrics } from "../rail-logic";
 import { toast } from "sonner";
 
 // jsdom resolves no env(), so the viewport is what each test says it is.
@@ -14,7 +15,7 @@ const viewport = vi.hoisted(() => ({ current: { insets: { top: 0, right: 0, bott
 vi.mock("./insets", async (original) => ({ ...(await original<typeof import("./insets")>()), useViewport: () => viewport.current }));
 vi.mock("../usage-rings", async original => ({
   ...(await original<typeof import("../usage-rings")>()),
-  DuoUsageRailOverlay: () => <div data-testid="weekly-usage" />,
+  DuoUsageRailOverlay: ({ metrics }: { metrics: UsageRailMetrics | null }) => <div data-testid="weekly-usage" data-metrics={JSON.stringify(metrics)} />,
 }));
 
 // bb before 0.51 has no Settings route, no thread flows, and evaluates a thread action's target field by field.
@@ -1337,4 +1338,18 @@ it.each([
     act(() => { dispose?.(); });
     vi.unstubAllGlobals();
   }
+});
+
+it("starts the unfolded rings below the status icons with the location arrow showing, and still fits six", async () => {
+  setCompact(false);
+  vi.stubGlobal("innerWidth", 951);
+  // As on the phone: four buttons, and iOS's backdrop around the status icons ending 114pt down.
+  viewport.current = { insets: { top: 0, right: 85, bottom: 34, left: 0 }, height: 669 };
+  try {
+    await renderRail();
+    const metrics = JSON.parse(screen.getByTestId("weekly-usage").dataset.metrics!) as UsageRailMetrics;
+    const stack = planUsageRailStack(metrics, 6, { ringSize: 43, ringGap: 8 });
+    expect(stack?.top).toBeGreaterThanOrEqual(114 + 4);
+    expect(stack?.scrollable).toBe(false);
+  } finally { vi.unstubAllGlobals(); }
 });
