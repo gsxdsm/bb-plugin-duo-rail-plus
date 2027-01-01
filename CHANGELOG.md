@@ -1,3 +1,8 @@
+# Unreleased
+
+- Show Restore in the bottom corner of Settings and plugin pages again, now as a round button. It hides while you type there.
+- Add space between the round buttons above the composer, so each is easier to tap.
+
 # Duo Rail Plus 1.4.2
 
 - Keep the top usage ring clear of the battery icon on the unfolded display while the location arrow shows. The default **Space for the camera, unfolded** is now 120.

@@ -774,6 +774,7 @@ it.each([false,true])("keeps chat expanded through keyboard resize and restores 
     const restore = screen.getByRole("button", {name:"Restore side rail"});
     expect(restore.parentElement).toBe(screen.getByTestId("arrow-row"));
     expect(getComputedStyle(restore).marginTop).toBe("-42px");
+    expect(getComputedStyle(screen.getByTestId("arrow-row")).columnGap).toBe("12px");
     expect(restore.hasAttribute("data-duo-restore-visible")).toBe(true);
     await verifySwitcherHold(restore);
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");
@@ -1314,11 +1315,13 @@ it("remembers Expand and Restore after a restart, until Chat layout changes", as
 });
 
 it.each([
-  ["a plugin page", null, false, false, "hidden"],
-  ["a thread whose composer is hidden", "current", false, false, "visible"],
-  ["a new thread", null, true, false, "visible"],
-  ["a plugin page beside the unfolded sidebar's own slot", null, false, true, "visible"],
-] as const)("shows the floating Restore only where there is a chat: %s", async (_page, threadId, composer, docked, expected) => {
+  ["a plugin page", null, false, false, null, "visible", true],
+  ["a plugin page while typing in its search", null, false, false, "search", "hidden", true],
+  ["a Settings page with a switch just tapped", null, false, false, "checkbox", "visible", true],
+  ["a thread whose composer is hidden", "current", false, false, null, "visible", true],
+  ["a new thread", null, true, false, null, "visible", true],
+  ["a plugin page typing beside the unfolded sidebar's own slot", null, false, true, "search", "visible", false],
+] as const)("keeps Restore in the corner of every page: %s", async (_page, threadId, composer, docked, field, expected, circle) => {
   const app = await loadPluginApp(() => import("../app"));
   const { DockRestore } = await import("../expansion");
   const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
@@ -1327,11 +1330,15 @@ it.each([
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   const Page = () => <>
     {composer && <div data-app-composer="" />}
+    {field && <input type={field} data-testid="field" />}
     <div className="bb-duo-toggle" data-testid="dock" data-duo-docked={docked ? "" : undefined}><DockRestore /></div>
   </>;
   try {
     await renderSlot({component: Page}, {}, {context:{threadId}});
-    expect(getComputedStyle(screen.getByTestId("dock")).visibility).toBe(expected);
+    if (field) screen.getByTestId("field").focus();
+    const style = getComputedStyle(screen.getByTestId("dock"));
+    expect(style.visibility).toBe(expected);
+    expect(style.borderTopWidth).toBe(circle ? "1px" : "0px");
   } finally {
     cleanup();
     controller.abort();

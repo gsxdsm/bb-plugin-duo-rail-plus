@@ -34,7 +34,6 @@ import { useIsCompactViewport } from "./components/ui/hooks/use-compact-viewport
 import { Icon } from "./components/ui/icon";
 import {
   definePluginApp,
-  useBbContext,
   useSettings,
 } from "@get-bb/plugin-sdk/app";
 import {
@@ -111,8 +110,6 @@ const ATTR_STATUS_CLEAR = "data-bb-duo-status-clear";
 const VAR_STATUS_BOTTOM = "--bb-duo-status-bottom";
 /** The rail's scrolling list, shortened so Restore has a free slot above Settings. */
 const ATTR_RAIL_ROOM = "data-bb-duo-rail-room";
-/** Marks the floating Restore while a thread is open. */
-const ATTR_THREAD = "data-duo-thread";
 const ROW_TOGGLE_SIZE = 36;
 const SETTINGS_GAP = 24;
 
@@ -334,6 +331,8 @@ function parseSideInset(value: unknown): number {
 const ON = (side: Side) => `html[${ATTR_EXPANDED}="${side}"]`;
 const ANY = `html[${ATTR_EXPANDED}]`;
 const COMPOSERS = "[data-app-composer]";
+/** A focused field that brings up the keyboard. */
+const TYPING = ':is(textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"])):focus';
 const LATEST = 'button[aria-label="Scroll to latest event"]';
 const cls = (name: string) => `[class*="${name}"]`;
 
@@ -394,20 +393,24 @@ body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointe
    off screen. The dock would then land on the composer, so wait until typing
    ends. In the left rail's own slot it covers nothing. */
 body:has(${COMPOSERS}:focus-within) .bb-duo-toggle:not([data-duo-docked]) { visibility: hidden; pointer-events: none; transition: none; }
-/* Settings and plugin pages have no chat to restore, and the dock would cover
-   their content. A chat whose composer is hidden still has its thread. */
-body:not(:has(${COMPOSERS})) .bb-duo-toggle:not([data-duo-docked]):not([${ATTR_THREAD}]) { visibility: hidden; pointer-events: none; transition: none; }
+/* Settings and plugin pages keep it in the corner, but not on top of the
+   keyboard while typing in one of their fields. */
+body:has(${TYPING}) .bb-duo-toggle:not([data-duo-docked]) { visibility: hidden; pointer-events: none; transition: none; }
+/* Floating over a page's content it needs its own ground, like the round
+   buttons above the composer. */
+.bb-duo-toggle:not([data-duo-docked]) { border: 1px solid; border-color: var(--border); background: var(--background); color: var(--foreground); }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
 body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${usageRailCss}
-.bb-duo-toggle:active { background: var(--accent); }
+.bb-duo-toggle:is(:active, [data-duo-docked]:active) { background: var(--accent); }
 .bb-duo-toggle > button {
   display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: inherit;
   background: transparent; padding: 0; color: inherit; cursor: pointer; box-shadow: none;
 }
 .bb-duo-toggle > button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .bb-duo-toggle :is([data-icon-root], svg) { width: 22px; height: 22px; }
+.bb-duo-toggle:not([data-duo-docked]) :is([data-icon-root], svg) { width: 18px; height: 18px; }
 .bb-duo-row-restore {
   display: grid; place-items: center; flex: none; z-index: 20;
   width: 32px; height: 32px; margin: -80px 0 0 8px; padding: 0;
@@ -419,6 +422,9 @@ ${usageRailCss}
 [data-chat-expanded] .bb-duo-row-restore { margin-top: 0 !important; }
 /* On the rim, clear of the small icon. */
 .bb-duo-row-restore [data-thread-status] { top: -1px !important; right: -1px !important; }
+/* With each button's own 8px: 20px between the 24px circles, a 44px step, so a
+   finger hits one of them. Also spaces Chat Expand's and Prompt Jump's buttons. */
+:has(> .bb-duo-row-restore) { column-gap: 12px; }
 .bb-duo-row-restore:hover { background: var(--accent); }
 
 /* Unfolded with the status bar at the top: bb's thread header (title, its
@@ -1217,14 +1223,7 @@ function useExpansionButton(side: "composer" | "left" | "right", expanded: boole
 export function DockRestore() {
   const current = useSyncExternalStore(subscribe, getState);
   const { props, content } = useExpansionButton(current.railSide ?? "right", true);
-  const { threadId } = useBbContext();
-  const button = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    const dock = button.current?.parentElement;
-    dock?.toggleAttribute(ATTR_THREAD, threadId !== null);
-    return () => dock?.removeAttribute(ATTR_THREAD);
-  }, [threadId]);
-  return <button ref={button} type="button" {...props}>{content}</button>;
+  return <button type="button" {...props}>{content}</button>;
 }
 
 function ComposerRestore() {
