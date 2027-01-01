@@ -818,7 +818,7 @@ it.each([false,true])("keeps Restore and its picker reachable after native expan
   const controller = new AbortController();
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   try {
-    await renderRail();
+    await renderRail({context:{threadId:"current"}});
     fireEvent.click(screen.getByRole("button", {name:"Expand"}));
     verticalBar.behavior = "disabled";
     verticalBar.edge = "none";
@@ -867,7 +867,7 @@ it.each(["left", "right"] as const)("places Restore at the bottom right of the %
   document.head.append(styles);
   const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
   try {
-    await renderRail({settings:{mode:"manual", foldedUsage:"below", cameraClearance:175}, stored: layout([
+    await renderRail({context:{threadId:"current"}, settings:{mode:"manual", foldedUsage:"below", cameraClearance:175}, stored: layout([
       DEFAULT_BUTTONS[0],
       {id:"side", label:"Sidebar", icon:"PanelLeft", action:{kind:"toggleSidebar"}},
       {id:"expand", label:"Expand", icon:"Maximize2", action:{kind:"expand"}},
@@ -1308,6 +1308,33 @@ it("remembers Expand and Restore after a restart, until Chat layout changes", as
     await start("off", () => expect(expanded()).toBeNull());
   } finally {
     styles.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["a plugin page", null, false, false, "hidden"],
+  ["a thread whose composer is hidden", "current", false, false, "visible"],
+  ["a new thread", null, true, false, "visible"],
+  ["a plugin page beside the unfolded sidebar's own slot", null, false, true, "visible"],
+] as const)("shows the floating Restore only where there is a chat: %s", async (_page, threadId, composer, docked, expected) => {
+  const app = await loadPluginApp(() => import("../app"));
+  const { DockRestore } = await import("../expansion");
+  const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const controller = new AbortController();
+  const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+  const Page = () => <>
+    {composer && <div data-app-composer="" />}
+    <div className="bb-duo-toggle" data-testid="dock" data-duo-docked={docked ? "" : undefined}><DockRestore /></div>
+  </>;
+  try {
+    await renderSlot({component: Page}, {}, {context:{threadId}});
+    expect(getComputedStyle(screen.getByTestId("dock")).visibility).toBe(expected);
+  } finally {
+    cleanup();
+    controller.abort();
+    act(() => { dispose?.(); });
     vi.unstubAllGlobals();
   }
 });

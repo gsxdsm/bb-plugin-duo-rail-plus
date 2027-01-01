@@ -34,6 +34,7 @@ import { useIsCompactViewport } from "./components/ui/hooks/use-compact-viewport
 import { Icon } from "./components/ui/icon";
 import {
   definePluginApp,
+  useBbContext,
   useSettings,
 } from "@get-bb/plugin-sdk/app";
 import {
@@ -110,6 +111,8 @@ const ATTR_STATUS_CLEAR = "data-bb-duo-status-clear";
 const VAR_STATUS_BOTTOM = "--bb-duo-status-bottom";
 /** The rail's scrolling list, shortened so Restore has a free slot above Settings. */
 const ATTR_RAIL_ROOM = "data-bb-duo-rail-room";
+/** Marks the floating Restore while a thread is open. */
+const ATTR_THREAD = "data-duo-thread";
 const ROW_TOGGLE_SIZE = 36;
 const SETTINGS_GAP = 24;
 
@@ -391,6 +394,9 @@ body:has([data-duo-restore-visible]) .bb-duo-toggle { visibility: hidden; pointe
    off screen. The dock would then land on the composer, so wait until typing
    ends. In the left rail's own slot it covers nothing. */
 body:has(${COMPOSERS}:focus-within) .bb-duo-toggle:not([data-duo-docked]) { visibility: hidden; pointer-events: none; transition: none; }
+/* Settings and plugin pages have no chat to restore, and the dock would cover
+   their content. A chat whose composer is hidden still has its thread. */
+body:not(:has(${COMPOSERS})) .bb-duo-toggle:not([data-duo-docked]):not([${ATTR_THREAD}]) { visibility: hidden; pointer-events: none; transition: none; }
 /* Stay out of the way of bb's sheets, drawers and dialogs. */
 body:has(${EXTERNAL_OVERLAY}) :is(.bb-duo-toggle, .bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
 ${ANY} :is(.bb-duo-usage-stack, .bb-duo-usage-popover) { display: none !important; }
@@ -1211,7 +1217,14 @@ function useExpansionButton(side: "composer" | "left" | "right", expanded: boole
 export function DockRestore() {
   const current = useSyncExternalStore(subscribe, getState);
   const { props, content } = useExpansionButton(current.railSide ?? "right", true);
-  return <button type="button" {...props}>{content}</button>;
+  const { threadId } = useBbContext();
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const dock = button.current?.parentElement;
+    dock?.toggleAttribute(ATTR_THREAD, threadId !== null);
+    return () => dock?.removeAttribute(ATTR_THREAD);
+  }, [threadId]);
+  return <button ref={button} type="button" {...props}>{content}</button>;
 }
 
 function ComposerRestore() {

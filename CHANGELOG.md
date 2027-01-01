@@ -1,3 +1,7 @@
+# Unreleased
+
+- Hide the floating Restore on Settings and plugin pages, where it covered the content.
+
 # Duo Rail Plus 1.4.0
 
 - Remember Expand or Restore on each device after bb restarts. Changing **Chat layout** resets it.
