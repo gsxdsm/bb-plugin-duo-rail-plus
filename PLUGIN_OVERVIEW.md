@@ -12,7 +12,7 @@ Under **Buttons**, edit any shortcut on either display. Set **Long press** to **
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
 
-bb shows larger text and icons on the folded display. To keep them the same, set **Text and icon size** to **Folded size on both** or **Unfolded size on both**. With the unfolded size, rows and buttons stay easy to tap when folded. The default keeps bb’s sizes. This applies only on an iPhone Duo, and Pinch Zoom still works on top.
+bb shows larger text and icons on the folded display. To keep them the same, set **Text and icon size** to **Folded size on both** or **Unfolded size on both**. The default keeps bb’s sizes. This applies only on an iPhone Duo, and Pinch Zoom still works on top.
 
 ## Usage and pace
 
@@ -22,10 +22,10 @@ In **Usage indicators**, check the providers you want, use the arrows to arrange
 
 Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Tap a swatch to pick a color or enter a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
 
-In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Plus estimates the start by counting back one calendar month from the reported reset. It saves monthly readings on this device while the rail is active. Dotted segments mark estimates, including the time before the first reading.
+In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Dotted segments mark estimates.
 
 ## Chat expansion
 
-Expand is on both displays by default. To add it to a custom layout, open **Buttons**, choose **Add button**, then select **Expand chat** as the action. You can also add **Toggle sidebar**. Reorder or remove them like any other shortcut. Sidebar opens and closes bb’s sidebar independently of expansion.
+Expand is on both displays by default. In a custom layout, add **Expand chat** or **Toggle sidebar** from **Buttons**.
 
 Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** keeps chat expanded while you type. Turn on **Always show Expand beside scroll arrows** to add another Expand shortcut there while the rail is visible. This is off by default. Tap **Restore side rail** beside the scroll arrows to bring back the rail. Without an arrow row, Restore appears above the composer or floats if the composer is hidden. Each device remembers your last Expand or Restore, even after bb restarts. Changing **Chat layout** resets it.

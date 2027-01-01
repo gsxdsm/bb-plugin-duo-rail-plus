@@ -1,4 +1,4 @@
-# Unreleased
+# Duo Rail Plus 1.4.0
 
 - Remember Expand or Restore on each device after bb restarts. Changing **Chat layout** resets it.
 - Keep text and icons the same size folded and unfolded. Choose the folded or unfolded size in **Text and icon size**. The default keeps bb’s sizes.
