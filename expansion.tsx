@@ -72,7 +72,7 @@ interface DuoState {
   measuredCameraBlock: number | null;
   /** Points kept clear on the rail side; 0 lets the chat fill the rail. */
   sideInset: number;
-  /** Temporary Expand or Restore tap. Reset when the layout setting changes. */
+  /** The last Expand or Restore tap, kept on this device. Reset when the layout setting changes. */
   override: boolean | null;
   /** The side the rail is on, or null when no rail is detected. */
   railSide: Side | null;
@@ -116,6 +116,35 @@ const SETTINGS_GAP = 24;
 // ---------------------------------------------------------------------------
 // Store shared by the content script, the settings bridge and the action.
 
+const EXPANSION_KEY = "bb-plugin:duo-rail-plus:expansion";
+
+/** The last Expand or Restore tap, and the layout setting it was made under. */
+function readExpansion(): Pick<DuoState, "mode" | "override"> | null {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(EXPANSION_KEY) ?? "null") as { mode?: unknown; expanded?: unknown } | null;
+    return typeof saved?.expanded === "boolean" ? { mode: parseMode(saved.mode), override: saved.expanded } : null;
+  } catch {
+    return null;
+  }
+}
+
+function choose(expanded: boolean) {
+  setState({ override: expanded });
+  try {
+    window.localStorage.setItem(EXPANSION_KEY, JSON.stringify({ mode: state.mode, expanded }));
+  } catch {
+    // Storage disabled: the choice lasts until the app restarts.
+  }
+}
+
+function forgetExpansion() {
+  try {
+    window.localStorage.removeItem(EXPANSION_KEY);
+  } catch {
+    // Nothing was saved either.
+  }
+}
+
 let state: DuoState = {
   mode: "off",
   restoreButton: null,
@@ -129,6 +158,8 @@ let state: DuoState = {
   railSide: null,
   nativeExpanded: false,
   nativeFailed: false,
+  // Applied before the settings arrive, so the chat starts as it was left.
+  ...readExpansion(),
 };
 const listeners = new Set<() => void>();
 
@@ -204,7 +235,7 @@ function wantsExpansion(s: DuoState) {
 }
 
 export function expandChat() {
-  if (state.railSide) setState({ override: true });
+  if (state.railSide) choose(true);
 }
 
 function parseMode(value: unknown): Mode {
@@ -516,6 +547,9 @@ function chromeRowHeightPx(root: HTMLElement): number {
 
 function mountLayout({ signal }: { signal: AbortSignal }) {
   const root = document.documentElement;
+  // Unmounting clears the choice from memory; turning the plugin back on restores it.
+  const saved = readExpansion();
+  if (saved?.mode === state.mode) setState({ override: saved.override });
 
   const native = nativeBridge();
   const nativeSupported = supportsNativeRailExpansion(native);
@@ -1168,7 +1202,7 @@ function useExpansionButton(side: "composer" | "left" | "right", expanded: boole
         handlers.onPointerDown?.(event);
         event.preventDefault();
       },
-      onClick: expanded ? () => setState({override:false}) : expandChat,
+      onClick: expanded ? () => choose(false) : expandChat,
     },
     content: <><Icon name={expanded ? "Minimize2" : "Maximize2"} />{dot}{picker}</>,
   };
@@ -1234,8 +1268,10 @@ function ComposerRestore() {
 function SettingsBridge() {
   const { values, isLoading } = useSettings();
   useEffect(() => {
-    if (isLoading) return;
+    // Settings that could not be loaded (offline) are not a change: keep what this device remembers.
+    if (isLoading || !values) return;
     const mode = parseMode(values?.mode);
+    if (mode !== state.mode) forgetExpansion();
     setState({
       mode,
       override: mode === state.mode ? state.override : null,
@@ -1245,14 +1281,15 @@ function SettingsBridge() {
     });
   }, [
     isLoading,
+    !values,
     values?.mode,
     values?.showUsageRings,
     values?.cameraAreaHeight,
     values?.sideInset,
   ]);
   useEffect(() => {
-    if (!isLoading) setTextSize(parseTextSize(values?.textSize));
-  }, [isLoading, values?.textSize]);
+    if (!isLoading && values) setTextSize(parseTextSize(values.textSize));
+  }, [isLoading, !values, values?.textSize]);
   return null;
 }
 

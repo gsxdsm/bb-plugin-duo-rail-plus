@@ -19,7 +19,7 @@ export default async function plugin(bb: BbPluginApi) {
       type: "select",
       label: "Chat layout",
       description:
-        "Full width hides the rail. Tap Restore to bring it back. Expand and Restore last until you reload or change this setting. Custom buttons stay in your layout.",
+        "Full width hides the rail. Tap Restore to bring it back. Each device remembers Expand or Restore until you change this setting. Custom buttons stay in your layout.",
       options: ["auto", "manual", "off"],
       experimental_optionLabels: {
         auto: "Full-width chat",

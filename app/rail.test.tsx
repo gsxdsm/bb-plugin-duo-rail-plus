@@ -102,6 +102,7 @@ async function drawFooterDisclosure(items = SIDEBAR_PAGES) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   viewport.current = { insets: DUO, height: 678 };
   setCompact(true);
   bb.before051 = false;
@@ -1247,4 +1248,66 @@ it("scrolls while held at either edge of More and selects the visible row on rel
     expect(slot.inspection.navigateCalls).toEqual([expect.objectContaining({ method: "toThread", threadId: "recent-3" })]);
     expect(screen.queryByRole("listbox")).toBeNull();
   } finally { vi.useRealTimers(); }
+});
+
+it("remembers Expand and Restore after a restart, until Chat layout changes", async () => {
+  vi.stubGlobal("innerWidth", 461);
+  vi.stubGlobal("innerHeight", 678);
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const styles = document.createElement("style");
+  styles.textContent = 'div[data-bb-plugin="duo-rail-plus"][aria-hidden] { padding-right: 84px !important }';
+  document.head.append(styles);
+  const expanded = () => document.documentElement.getAttribute("data-bb-duo-rail-expanded");
+  // Each start loads the plugin afresh, as a restarted app does.
+  const start = async (mode: string | null, check: (bundle: typeof import("../expansion")) => Promise<void> | void) => {
+    vi.resetModules();
+    const app = await loadPluginApp(() => import("../app"));
+    const bundle = await import("../expansion");
+    const script = app.contentScripts.find(s => s.id === "duo-rail-layout")!;
+    const controller = new AbortController();
+    const dispose = await script.mount({signal:controller.signal} as Parameters<typeof script.mount>[0]);
+    const beforeSettings = expanded();
+    await renderSlot(app.appOverlays.find(o => o.id === "duo-rail-settings")!, {}, mode === null ? {} : {settings:{mode, textSize:"folded"}});
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    try { await check(bundle); } finally {
+      cleanup();
+      controller.abort();
+      act(() => { dispose?.(); });
+    }
+    return beforeSettings;
+  };
+  const restore = async ({ DockRestore }: typeof import("../expansion")) => {
+    await renderSlot({component: DockRestore}, {}, {});
+    fireEvent.click(screen.getByRole("button", {name:"Restore side rail"}));
+  };
+  try {
+    await start("off", ({ expandChat }) => {
+      expect(expanded()).toBeNull();
+      act(() => expandChat());
+      expect(expanded()).toBe("right");
+    });
+    // Settings that fail to load (offline) change nothing.
+    await start(null, () => expect(expanded()).toBe("right"));
+    expect(localStorage.getItem("bb-plugin:duo-rail-plus:text-size")).toBe("folded");
+    // Still expanded, and already so before the settings load.
+    expect(await start("off", async bundle => {
+      expect(expanded()).toBe("right");
+      await restore(bundle);
+      expect(expanded()).toBeNull();
+    })).toBe("right");
+    await start("off", () => expect(expanded()).toBeNull());
+    // A new Chat layout decides for itself, and its own Restore is remembered too.
+    await start("auto", async bundle => {
+      expect(expanded()).toBe("right");
+      await restore(bundle);
+    });
+    await start(null, () => expect(expanded()).toBeNull());
+    expect(await start("auto", () => expect(expanded()).toBeNull())).toBeNull();
+    await start("off", ({ expandChat }) => act(() => expandChat()));
+    await start("manual", () => expect(expanded()).toBeNull());
+    await start("off", () => expect(expanded()).toBeNull());
+  } finally {
+    styles.remove();
+    vi.unstubAllGlobals();
+  }
 });

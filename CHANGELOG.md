@@ -1,5 +1,6 @@
 # Unreleased
 
+- Remember Expand or Restore on each device after bb restarts. Changing **Chat layout** resets it.
 - Keep text and icons the same size folded and unfolded. Choose the folded or unfolded size in **Text and icon size**. The default keeps bb’s sizes.
 - List threads that need you first in Recent threads, then unread ones, then the rest by latest activity.
 - Keep the chat and composer at full width while the keyboard closes, instead of briefly narrowing and widening again.
