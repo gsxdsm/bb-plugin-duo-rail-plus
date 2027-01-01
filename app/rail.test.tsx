@@ -1207,7 +1207,7 @@ it("sets the hold popup row count independently and labels recent thread states"
   try {
     fireEvent.pointerDown(more,pointer);
     act(() => vi.advanceTimersByTime(250));
-    expect(screen.getAllByRole("option").map(row => row.textContent)).toEqual(["Row 0Unread","Row 1Needs you","Row 2Working"]);
+    expect(screen.getAllByRole("option").map(row => row.textContent)).toEqual(["Row 1Needs you","Row 0Unread","Row 2Working"]);
     fireEvent.pointerCancel(more,pointer);
   } finally { vi.useRealTimers(); }
   fireEvent.pointerDown(more,pointer);

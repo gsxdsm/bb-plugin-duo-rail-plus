@@ -28,6 +28,19 @@ export default async function plugin(bb: BbPluginApi) {
       },
       default: "off",
     },
+    textSize: {
+      type: "select",
+      label: "Text and icon size",
+      description:
+        "bb shows larger text and icons folded than unfolded. Choose one size for both displays. Applies only on an iPhone Duo. Pinch Zoom still works on top.",
+      options: ["bb", "folded", "unfolded"],
+      experimental_optionLabels: {
+        bb: "bb default (larger folded)",
+        folded: "Folded size on both (larger)",
+        unfolded: "Unfolded size on both (smaller)",
+      },
+      default: "bb",
+    },
     showExpandByArrows: {
       type: "boolean",
       label: "Always show Expand beside scroll arrows",

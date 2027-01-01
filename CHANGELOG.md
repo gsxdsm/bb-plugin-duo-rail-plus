@@ -1,5 +1,7 @@
 # Unreleased
 
+- Keep text and icons the same size folded and unfolded. Choose the folded or unfolded size in **Text and icon size**. The default keeps bb’s sizes.
+- List threads that need you first in Recent threads, then unread ones, then the rest by latest activity.
 - Keep the chat and composer at full width while the keyboard closes, instead of briefly narrowing and widening again.
 - Keep the floating Restore off the composer when an attachment pushes the scroll arrows off screen.
 

@@ -28,6 +28,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import { useButtonHold } from "./app/thread-scrub";
 import { useStoredLayout } from "./app/stored-layout";
+import { mountTextSize, parseTextSize, setTextSize, setTextSizeDevice } from "./app/text-size";
 import { displayFor } from "./shared/layout";
 import { useIsCompactViewport } from "./components/ui/hooks/use-compact-viewport";
 import { Icon } from "./components/ui/icon";
@@ -955,6 +956,8 @@ function mountLayout({ signal }: { signal: AbortSignal }) {
       lastSide = detected;
       writeLastSide(detected);
     }
+    // Only a Duo ever shows a rail.
+    setTextSizeDevice(lastSide !== null);
     const nativeExpanded =
       nativeSupported && windowLayout?.behavior === "disabled";
     if (windowLayout !== null) controller?.observe(windowLayout.behavior === "disabled");
@@ -1247,6 +1250,9 @@ function SettingsBridge() {
     values?.cameraAreaHeight,
     values?.sideInset,
   ]);
+  useEffect(() => {
+    if (!isLoading) setTextSize(parseTextSize(values?.textSize));
+  }, [isLoading, values?.textSize]);
   return null;
 }
 
@@ -1274,6 +1280,11 @@ export function registerExpansion(app: Parameters<typeof definePluginApp>[0] ext
   app.contentScripts.register({
     id: "duo-rail-layout",
     mount: mountLayout,
+  });
+
+  app.contentScripts.register({
+    id: "duo-rail-text-size",
+    mount: mountTextSize,
   });
 
   app.contentScripts.register({

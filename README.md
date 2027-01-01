@@ -6,13 +6,15 @@ Customize the iPhone Duo side strip, see weekly quota at a glance and tap a ring
 
 In Settings → Plugins → Duo Rail Plus, open **Buttons** to arrange shortcuts, icons, menus and actions independently for folded and unfolded screens. Start with Back, New thread, Expand and More. Remove every button on a display for a rings-only layout.
 
-Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. **Long-hold popup rows** sets how many threads appear at once (1–20, default 5), limited by screen space. The regular menu keeps its own count. Both lists show **Needs you**, **Working**, or **Unread** next to the thread title. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
+Hold **More** for a moment and slide to a recent thread. Lift on the highlighted title to open it, or lift outside to cancel. Hold near the top or bottom edge to scroll one thread at a time. Threads that need you come first, then unread ones, then the rest by latest activity. **Long-hold popup rows** sets how many threads appear at once (1–20, default 5), limited by screen space. The regular menu keeps its own count. Both lists show **Needs you**, **Working**, or **Unread** next to the thread title. Tap the three dots for the regular menu and the **Duo Rail Plus settings** gear.
 
 Under **Buttons**, edit any shortcut on either display. Set **Long press** to **Recent threads** (default), **Show sidebar**, or **Off**. Expand and Restore share the same settings. **Hold Back to show the sidebar** changes the default for Back. A quick tap still runs the button’s usual action.
 
 **Thread status dot** defaults to automatic, which shows it only on the three-dots button. Choose **On** or **Off** to override it. **Show thread status dot on in-chat Expand** separately controls Expand and Restore in the chat, and is on by default. Amber means another visible thread needs you and takes priority over green for unread. **Long hold time (ms)** controls all buttons. It defaults to 250 ms and accepts whole numbers from 100 to 2000.
 
 For each display, put usage above or below the shortcuts, or hide it. Adjust button and ring sizes, gaps, bottom margin and camera clearance. A long ring list scrolls. The optional scroll lane lets you drag the free strip to scroll the thread.
+
+bb shows larger text and icons on the folded display. To keep them the same, set **Text and icon size** to **Folded size on both** or **Unfolded size on both**. With the unfolded size, rows and buttons stay easy to tap when folded. The default keeps bb’s sizes. This applies only on an iPhone Duo, and Pinch Zoom still works on top.
 
 ## Usage and pace
 
@@ -54,7 +56,7 @@ A button can:
 | --- | --- |
 | Go back, Go forward | The page's history, as the browser's buttons would. |
 | New thread | bb's New thread screen, in a project you pick or bb's own choice. |
-| Recent threads | A menu of your most recent threads (1 to 10). |
+| Recent threads | A menu of your threads (1 to 10): those that need you, then unread ones, then the most recent. |
 | Open a thread | One thread you pick. |
 | Open a project | One project you pick. |
 | Open bb's Settings | bb's Settings at the section you pick (General, Appearance, Machines, Devices, Plugins, …), or Duo Rail Plus's own settings, where these buttons are set. Needs bb 0.51; Devices needs bb 0.52 with device sign-in on. |

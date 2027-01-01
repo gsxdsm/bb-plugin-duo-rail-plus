@@ -36,6 +36,7 @@ describe("duo-rail server", () => {
     expect(Object.keys(descriptors)).toEqual(expect.arrayContaining(["cameraClearance", "cameraClearanceUnfolded", "scrollLane", "showDebugNumbers", "foldedUsage", "unfoldedUsage", "paceGreen", "paceYellow", "paceRed", "buttonSize", "ringSize"]));
     expect(descriptors.showDebugNumbers).toMatchObject({ type: "boolean", label: "Show debug numbers", default: false });
     expect(descriptors.showChatExpandStatus).toMatchObject({ type: "boolean", default: true });
+    expect(descriptors.textSize).toMatchObject({ type: "select", options: ["bb", "folded", "unfolded"], default: "bb" });
     expect(descriptors.scrollLane).toMatchObject({ type: "boolean", default: false });
   });
 
