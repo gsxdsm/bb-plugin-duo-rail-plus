@@ -775,6 +775,7 @@ it.each([false,true])("keeps chat expanded through keyboard resize and restores 
     expect(restore.parentElement).toBe(screen.getByTestId("arrow-row"));
     expect(getComputedStyle(restore).marginTop).toBe("-42px");
     expect(getComputedStyle(screen.getByTestId("arrow-row")).columnGap).toBe("12px");
+    expect(getComputedStyle(screen.getByTestId("arrow-row")).top).toBe("7px");
     expect(restore.hasAttribute("data-duo-restore-visible")).toBe(true);
     await verifySwitcherHold(restore);
     expect(document.documentElement.dataset.bbDuoRailExpanded).toBe("right");

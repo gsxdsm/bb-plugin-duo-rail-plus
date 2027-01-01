@@ -423,8 +423,10 @@ ${usageRailCss}
 /* On the rim, clear of the small icon. */
 .bb-duo-row-restore [data-thread-status] { top: -1px !important; right: -1px !important; }
 /* With each button's own 8px: 20px between the 24px circles, a 44px step, so a
-   finger hits one of them. Also spaces Chat Expand's and Prompt Jump's buttons. */
-:has(> .bb-duo-row-restore) { column-gap: 12px; }
+   finger hits one of them. Also spaces Chat Expand's and Prompt Jump's buttons.
+   Lowered off the last message's own icons, still just above the composer. Chat
+   Expand's own offset for its expanded view is more specific and wins. */
+:has(> .bb-duo-row-restore) { column-gap: 12px; position: relative; top: 7px; }
 .bb-duo-row-restore:hover { background: var(--accent); }
 
 /* Unfolded with the status bar at the top: bb's thread header (title, its

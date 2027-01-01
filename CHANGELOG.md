@@ -1,7 +1,7 @@
 # Unreleased
 
 - Show Restore in the bottom corner of Settings and plugin pages again, now as a round button. It hides while you type there.
-- Add space between the round buttons above the composer, so each is easier to tap.
+- Add space between the round buttons above the composer, so each is easier to tap, and move them lower, off the last message's icons.
 
 # Duo Rail Plus 1.4.2
 
