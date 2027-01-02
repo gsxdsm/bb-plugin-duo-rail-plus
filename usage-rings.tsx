@@ -18,6 +18,7 @@ import { planUsageRailStack, type UsageRailMetrics } from "./rail-logic";
 import {
   clampPercent,
   fiveHourReading,
+  fiveHourRing,
   fiveHourWindow,
   formatCompactDuration,
   paceTick,
@@ -43,6 +44,8 @@ import {
 const WEEKLY = "weekly-usage";
 const TRACKER = "usage-tracker";
 const TRACK = ringArc(100) ?? "";
+const INNER_RADIUS = 17.4; // Half a unit clear of the pace tick's round cap.
+const INNER_TRACK = ringArc(100, INNER_RADIUS) ?? "";
 const clock = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
 const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -106,6 +109,12 @@ export const usageRailCss = `
   color: var(--muted-foreground);
   white-space: nowrap;
 }
+.bb-duo-usage-inner { stroke-width: 1.7; }
+.bb-duo-usage-inner-track { stroke: var(--foreground); opacity: .13; }
+.bb-duo-usage-inner-track[data-empty] { opacity: .45; }
+.bb-duo-usage-inner-value { stroke: var(--foreground); opacity: .9; }
+.bb-duo-usage-face[data-five-hour] .bb-duo-usage-icon { width: 31.5%; height: 33.3%; }
+.bb-duo-usage-face[data-five-hour] .bb-duo-usage-countdown { font-size: 7px; }
 .bb-duo-usage-value {
   bottom: -3%;
   font-size: 11px;
@@ -563,7 +572,7 @@ export function UsageDetails({
   );
 }
 
-function UsageStack({ metrics, layout, source }: {
+export function UsageStack({ metrics, layout, source }: {
   metrics: UsageRailMetrics;
   layout: NonNullable<ReturnType<typeof planUsageRailStack>>;
   source: ReturnType<typeof useUsage>;
@@ -613,8 +622,13 @@ function UsageStack({ metrics, layout, source }: {
         const name = nameOf(item);
         const opened = item === selected;
         const arc = reading.window ? ringArc(reading.remaining) : null;
+        const fiveHour = fiveHourRing(item, source.now);
+        // From the rounded value, so "0% left" leaves no round-cap dot.
+        const innerArc = fiveHour && ringArc(fiveHour.left, INNER_RADIUS);
+        const innerColor = fiveHour && fiveHour.tone !== "healthy" ? { stroke: colors[fiveHour.tone] } : undefined;
         const label = reading.window ? [
           name, reading.window.label, `${reading.value}% left`, item.weekly && reading.pace, reading.countdown && `resets in ${reading.countdown}`,
+          fiveHour && `5-hour limit ${fiveHour.left}% left`,
         ].filter(Boolean).join(", ") : `${name}, ${reading.status}`;
         return (
           <button key={item.providerId} type="button" className="bb-duo-usage-ring"
@@ -622,12 +636,15 @@ function UsageStack({ metrics, layout, source }: {
             aria-label={label} aria-expanded={opened} aria-controls={opened ? dialogId : undefined}
             onClick={(event) => setSelection(opened ? null : { id: item.providerId, button: event.currentTarget })}
           >
-            <span className="bb-duo-usage-face" data-tone={reading.tone} style={{ width: layout.ringSize }} aria-hidden>
+            <span className="bb-duo-usage-face" data-tone={reading.tone} data-five-hour={fiveHour ? "" : undefined} style={{ width: layout.ringSize }} aria-hidden>
               <svg viewBox="0 0 50 50" aria-hidden="true" fill="none" strokeWidth="3.8" strokeLinecap="round">
                 <path className="bb-duo-usage-track" d={TRACK} />
                 {arc && <path stroke={reading.tone ? colors[reading.tone] : undefined} d={arc} />}
                 {values?.showTicks !== false && reading.window && reading.expectedRemaining !== null &&
                   <line className="bb-duo-usage-tick" strokeWidth="1.5" {...paceTick(reading.expectedRemaining)} />}
+                {fiveHour && <path className="bb-duo-usage-inner bb-duo-usage-inner-track" d={INNER_TRACK}
+                  data-empty={innerArc ? undefined : ""} style={innerArc ? undefined : innerColor} />}
+                {innerArc && <path className="bb-duo-usage-inner bb-duo-usage-inner-value" d={innerArc} style={innerColor} />}
               </svg>
               <span className="bb-duo-usage-center">
                 <span className="bb-duo-usage-icon"><ProviderMark item={item} entry={entries.get(item.providerId)} /></span>

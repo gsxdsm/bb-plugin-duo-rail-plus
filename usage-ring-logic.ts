@@ -207,6 +207,14 @@ export function fiveHourReading(window: UsageWindow, now: number) {
   };
 }
 
+/** The gauge's inner arc: none when the gauge already shows this window, or its reset has passed. */
+export function fiveHourRing(item: RailUsageItem, now: number) {
+  const window = fiveHourWindow(item);
+  if (window === null || window === usageRing(item, now).window) return null;
+  const reading = fiveHourReading(window, now);
+  return reading.expired ? null : reading;
+}
+
 export function paceLabels(delta: number) {
   const magnitude = Number(Math.abs(delta).toFixed(1));
   const unit = magnitude === 1 ? "pt" : "pts";
@@ -263,11 +271,11 @@ function point(percentage: number, radius: number) {
   return { x: 25 + radius * Math.cos(angle), y: 25 + radius * Math.sin(angle) };
 }
 
-export function ringArc(percentage: number) {
+export function ringArc(percentage: number, radius = 22) {
   if (percentage <= 0) return null;
-  const start = point(0, 22);
-  const end = point(percentage, 22);
-  return `M ${start.x} ${start.y} A 22 22 0 ${percentage > 200 / 3 ? 1 : 0} 1 ${end.x} ${end.y}`;
+  const start = point(0, radius);
+  const end = point(percentage, radius);
+  return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${percentage > 200 / 3 ? 1 : 0} 1 ${end.x} ${end.y}`;
 }
 
 export function paceTick(percentage: number) {

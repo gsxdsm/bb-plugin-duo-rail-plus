@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { paceColors } from "../pace-colors";
 import type { UsageRailMetrics } from "../rail-logic";
 import type { RailUsageItem } from "../usage-ring-logic";
-import { UsageDetails } from "../usage-rings";
+import { UsageDetails, UsageStack } from "../usage-rings";
 
-vi.mock("@get-bb/plugin-sdk/app", () => ({}));
+vi.mock("@get-bb/plugin-sdk/app", () => ({ experimental_useProviders: () => ({ providers: [] }), useSettings: () => ({ values: {} }) }));
 afterEach(cleanup);
 
 const now = Date.parse("2027-01-02T05:00:00Z");
@@ -87,5 +87,57 @@ describe("the 5-hour limit in the usage popup", () => {
     const section = show({ other: [{ ...five, usedPercent }] })!;
     expect(section.textContent).toContain(`${left} left`);
     expect(fill(section)).toBe(left);
+  });
+});
+
+describe("the 5-hour arc inside the usage ring", () => {
+  function ring(change: Partial<RailUsageItem>) {
+    const item: RailUsageItem = {
+      providerId: "test", status: "ok", message: null, planLabel: null, weekly: week, scopedWeekly: [], other: [five], history: [], ...change,
+    };
+    const source = { now, error: null, items: [item] } as unknown as Parameters<typeof UsageStack>[0]["source"];
+    const layout = { left: 0, top: 0, width: 44, ringSize: 43, gap: 8, maxHeight: 300, scrollable: false } as Parameters<typeof UsageStack>[0]["layout"];
+    render(<UsageStack metrics={metrics} layout={layout} source={source} />);
+    const button = screen.getByRole("button");
+    return {
+      label: button.getAttribute("aria-label")!,
+      marked: button.querySelector("[data-five-hour]") !== null,
+      track: button.querySelector<SVGPathElement>(".bb-duo-usage-inner-track"),
+      value: button.querySelector<SVGPathElement>(".bb-duo-usage-inner-value"),
+    };
+  }
+  const rgb = (hex: string) => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+  const warning = rgb(paceColors({}).warning);
+  const critical = rgb(paceColors({}).critical);
+
+  it("shows and names what is left, in the neutral colour", () => {
+    const { label, marked, value } = ring({});
+    expect(label).toMatch(/60% left.*, 5-hour limit 46% left$/);
+    expect(marked).toBe(true);
+    expect(value!.getAttribute("d")).toContain("A 17.4 17.4 0 0 1");
+    expect(value!.getAttribute("style")).toBeNull();
+  });
+
+  it.each([[74.6, null], [75, warning], [89.6, warning], [90, critical]])("colours %f%% used from the unrounded value", (usedPercent, colour) => {
+    const { value } = ring({ other: [{ ...five, usedPercent }] });
+    expect(value!.getAttribute("style")).toEqual(colour && `stroke: ${colour};`);
+  });
+
+  it.each([100, 99.7, 130])("leaves an empty red track at %f%% used", (usedPercent) => {
+    const { label, track, value } = ring({ other: [{ ...five, usedPercent }] });
+    expect(label).toContain("5-hour limit 0% left");
+    expect(value).toBeNull();
+    expect(track!.getAttribute("style")).toBe(`stroke: ${critical};`);
+  });
+
+  it.each<[string, Partial<RailUsageItem>]>([
+    ["no 5-hour limit is reported", { other: [] }],
+    ["its reset has passed", { other: [{ ...five, resetsAt: at(-1) }] }],
+    ["the gauge already shows it", { weekly: null }],
+    ["the provider has an error", { status: "error" }],
+  ])("leaves the ring as it was when %s", (_, change) => {
+    const { label, marked, track, value } = ring(change);
+    expect(label).not.toContain("5-hour limit");
+    expect([marked, track, value]).toEqual([false, null, null]);
   });
 });
