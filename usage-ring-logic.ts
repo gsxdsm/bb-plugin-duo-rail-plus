@@ -167,6 +167,46 @@ export function resetTime(window: UsageWindow) {
   return Number.isFinite(reset) ? reset : null;
 }
 
+const fiveHourLabel = /(?<![\w.])(?:5|five)[\s_-]*(?:h|hrs?|hours?)\b|\bcurrent session\b/i;
+const longerLabel = /\b(?:daily|days?|weekly|weeks?|monthly|months?)\b/i;
+
+function isFiveHourWindow({ kind, label }: UsageWindow) {
+  if (kind === "five-hour") return true;
+  if (kind !== null && ["daily", "weekly", "monthly"].includes(kind)) return false;
+  return fiveHourLabel.test(label) && !longerLabel.test(label);
+}
+
+/** Usage Tracker sends no model, only labels such as "Claude/GPT 5-hour" beside "Claude/GPT Weekly". */
+function windowModel({ model, label }: UsageWindow) {
+  return (model ?? label.replace(fiveHourLabel, "").replace(longerLabel, "").replace(/\b(?:limit|usage|window)\b/gi, ""))
+    .trim().toLowerCase();
+}
+
+/** The 5-hour limit to feature: the one for the weekly limit's model, otherwise the one with least left. */
+export function fiveHourWindow(item: RailUsageItem): UsageWindow | null {
+  if (item.status !== "ok") return null;
+  const windows = item.other.filter(isFiveHourWindow);
+  const weekly = item.weekly;
+  const sameModel = weekly ? windows.filter((window) => windowModel(window) === windowModel(weekly)) : [];
+  return (sameModel.length ? sameModel : windows).reduce<UsageWindow | null>(
+    (least, window) => least === null || window.usedPercent > least.usedPercent ? window : least,
+    null,
+  );
+}
+
+export function fiveHourReading(window: UsageWindow, now: number) {
+  const remaining = 100 - clampPercent(window.usedPercent);
+  const reset = resetTime(window);
+  const minutes = reset === null ? 0 : Math.max(1, Math.round((reset - now) / MINUTE));
+  const tone: "healthy" | "warning" | "critical" = remaining <= 10 ? "critical" : remaining <= 25 ? "warning" : "healthy";
+  return {
+    remaining, left: Math.round(remaining), reset, tone,
+    expired: reset !== null && reset <= now,
+    // The rings' compact duration drops the minutes, which matter in a window this short.
+    countdown: [minutes >= 60 && `${Math.floor(minutes / 60)}h`, minutes % 60 > 0 && `${minutes % 60}m`].filter(Boolean).join(" "),
+  };
+}
+
 export function paceLabels(delta: number) {
   const magnitude = Number(Math.abs(delta).toFixed(1));
   const unit = magnitude === 1 ? "pt" : "pts";

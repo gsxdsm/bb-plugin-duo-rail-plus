@@ -24,6 +24,8 @@ In **Usage indicators**, check the providers you want, use the arrows to arrange
 
 Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Tap a swatch to pick a color or enter a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
 
+If a provider reports a 5-hour limit, its popup shows how much is left and when it resets.
+
 In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Plus estimates the start by counting back one calendar month from the reported reset. It saves monthly readings on this device while the rail is active. Dotted segments mark estimates, including the time before the first reading.
 
 ## Chat expansion

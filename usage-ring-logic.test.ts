@@ -1,6 +1,7 @@
 import { defaults, paceColors } from "./pace-colors";
 import { describe, expect, it } from "vitest";
 import {
+  fiveHourReading, fiveHourWindow,
   formatCompactDuration,
   billingStart, recordMonth, openCodeMonth,
   paceTick,
@@ -392,4 +393,48 @@ it("tracks the OpenCode monthly allowance separately and estimates only before t
   expect(recordMonth(provider,at+hour,store)).toHaveLength(2);
   expect(recordMonth(provider,reset,store)).toHaveLength(0);
   expect(recordMonth({...provider,planLabel:"Different plan"},at+2*hour,store)).toHaveLength(1);
+});
+
+describe("the 5-hour limit", () => {
+  const window = (label: string, kind: string | null = null, usedPercent = 10, model: string | null = null) =>
+    ({ label, kind, usedPercent, model, resetsAt: null });
+  const pick = (other: RailUsageItem["other"], weekly: RailUsageItem["weekly"] = null) => fiveHourWindow({ ...item, weekly, other });
+
+  it.each([
+    ["Gemini Models: Five Hour Limit", "five-hour"], ["5 hour", "five-hour"], ["Session", "five-hour"],
+    ["5-hour limit", "custom"], ["5h", null], ["five hour", null], ["Five-hour limit", null], ["Current session", null], ["Claude/GPT 5-hour", null],
+  ])("matches %s (%s)", (label, kind) => {
+    expect(pick([window(label, kind)])?.label).toBe(label);
+  });
+
+  it.each([
+    ["Daily limit", "daily"], ["Monthly", "custom"], ["Weekly limit", "weekly"], ["5h", "weekly"], ["Current session", "daily"],
+    ["15-hour limit", null], ["2.5 hours", null], ["Weekly (5h blocks)", null], ["Seven day", null], ["Usage limit", "custom"],
+  ])("does not match %s (%s)", (label, kind) => {
+    expect(pick([window(label, kind)])).toBeNull();
+  });
+
+  it("prefers the weekly limit's model, then the least left", () => {
+    const other = [window("Five Hour Limit", "five-hour", 2, "Gemini"), window("Five Hour Limit", "five-hour", 80, "Claude and GPT")];
+    expect(pick(other, window("Weekly Limit", "weekly", 8, "Gemini"))).toBe(other[0]);
+    expect(pick(other, window("Weekly Limit", "weekly", 8))).toBe(other[1]);
+    expect(pick(other)).toBe(other[1]);
+  });
+
+  it("reads the model from Usage Tracker's labels", () => {
+    const window = (label: string, kind: string, usedPercent: number) => ({ label, kind, usedPercent, resetsAt: null });
+    const { items } = normalizeTrackerUsage(trackerUsageSchema.parse({
+      fetchedAt: new Date(now).toISOString(),
+      providers: [{ id: "antigravity", name: "Antigravity", status: "ok", windows: [
+        window("5-hour", "five-hour", 20), window("Weekly", "weekly", 30),
+        window("Claude/GPT 5-hour", "five-hour", 90), window("Claude/GPT Weekly", "weekly", 10),
+      ] }],
+    }), { enabledProviderIds: ["antigravity"] });
+    expect(fiveHourWindow(items[0])?.label).toBe("5-hour");
+  });
+
+  it.each([[101, "1h 41m"], [120, "2h"], [9, "9m"], [0.2, "1m"]])("counts down %f minutes as %s", (minutes, countdown) => {
+    const resetsAt = new Date(now + minutes * 60_000).toISOString();
+    expect(fiveHourReading({ ...window("5h"), resetsAt }, now)).toMatchObject({ countdown, expired: false });
+  });
 });

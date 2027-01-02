@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   experimental_ProviderIcon as ProviderIcon,
@@ -17,6 +17,8 @@ import { paceColors } from "./pace-colors";
 import { planUsageRailStack, type UsageRailMetrics } from "./rail-logic";
 import {
   clampPercent,
+  fiveHourReading,
+  fiveHourWindow,
   formatCompactDuration,
   paceTick,
   paceLabels,
@@ -42,6 +44,7 @@ const WEEKLY = "weekly-usage";
 const TRACKER = "usage-tracker";
 const TRACK = ringArc(100) ?? "";
 const clock = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 export const usageRailCss = `
 .bb-duo-usage-ring, .bb-duo-usage-popover {
@@ -135,6 +138,8 @@ export const usageRailCss = `
 .bb-duo-usage-meter { flex: 1; color: var(--popover-foreground); position: relative; height: 6px; margin: 12px 0; background: color-mix(in srgb, currentColor 16%, transparent); border-radius: 6px; }
 .bb-duo-usage-meter div { background: var(--pace); border-radius: inherit; height: 100%; }
 .bb-duo-usage-meter i { position: absolute; top: -3px; width: 2px; height: 12px; background: currentColor; transform: translateX(-50%); }
+.bb-duo-usage-five-hour { margin-top: 16px; }
+.bb-duo-usage-popover .bb-duo-usage-five-hour > .bb-duo-usage-history-label { color: inherit; font-weight: 600; }
 .bb-duo-usage-popover dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: 6px; margin: 10px 0; }
 @container duo-usage (min-width: 19rem) {
   .bb-duo-usage-popover dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -400,7 +405,30 @@ function UsageHistorySection({ graph, busy, period }: { graph: UsageHistoryGraph
   );
 }
 
-function UsageDetails({
+type FiveHourWindow = NonNullable<ReturnType<typeof fiveHourWindow>>;
+
+function FiveHourSection({ id, window, now, colors }: {
+  id: string;
+  window: FiveHourWindow;
+  now: number;
+  colors: ReturnType<typeof paceColors>;
+}) {
+  const { left, reset, tone, expired, countdown } = fiveHourReading(window, now);
+  return (
+    <div role="group" aria-labelledby={id} className="bb-duo-usage-five-hour" style={{ "--pace": colors[tone] } as CSSProperties}>
+      <p id={id} className="bb-duo-usage-history-label">5-hour limit{window.model && ` · ${window.model}`}</p>
+      {expired ? <p>Reset passed, waiting for a new reading</p> : <>
+        <div className="bb-duo-usage-headline">
+          <strong>{left}% left</strong>
+          {reset !== null && <small>Resets {timeOfDay.format(reset)} · in {countdown}</small>}
+        </div>
+        <div className="bb-duo-usage-meter" aria-hidden><div style={{ width: left + "%" }} /></div>
+      </>}
+    </div>
+  );
+}
+
+export function UsageDetails({
   id, item, entry, name, metrics, top, source, dismiss, colors,
 }: {
   colors: ReturnType<typeof paceColors>;
@@ -431,7 +459,9 @@ function UsageDetails({
   const firstTop = metrics.viewportTop + 12;
   const panelTop = Math.max(firstTop, Math.min(top, bottom - 620));
   const safeEdge = metrics.railWidth + 12;
-  const secondary = [...(monthly && item.weekly ? [item.weekly] : []), ...item.scopedWeekly, ...item.other].filter((window) => window !== reading.window);
+  const fiveHour = fiveHourWindow(item);
+  const fiveHourSection = fiveHour && <FiveHourSection id={`${id}-five-hour`} window={fiveHour} now={source.now} colors={colors} />;
+  const secondary = [...(monthly && item.weekly ? [item.weekly] : []), ...item.scopedWeekly, ...item.other].filter((window) => window !== reading.window && window !== fiveHour);
   return (
     <section
       ref={panel}
@@ -458,7 +488,8 @@ function UsageDetails({
             style={{flex:1, padding:8, borderRadius:9, fontWeight:600, background:chosen ? "var(--secondary)" : "transparent", color:chosen ? "var(--foreground)" : "var(--muted-foreground)"}}>{label}</button>;
         })}
       </div>}
-      {reading.window ? (
+      {/* Without a weekly limit the headline can be this same window: show it once, as the 5-hour section. */}
+      {reading.window && reading.window === fiveHour ? fiveHourSection : reading.window ? (
         <>
           <p className="bb-duo-usage-history-label">{reading.window.label} · {100 - Math.round(reading.remaining)}% used</p>
           <div className="bb-duo-usage-headline">
@@ -478,6 +509,8 @@ function UsageDetails({
             {reading.earlyBy !== null &&
               ` · At this rate you’d run out ~${formatCompactDuration(reading.earlyBy)} before reset`}
           </p>}
+          {/* After the pace line, which is about the weekly limit. */}
+          {fiveHourSection}
           {labels && <dl>
             <div><dt>vs. pace</dt><dd style={{ color: "var(--pace)" }}>{labels.balance}</dd></div>
             <div><dt>Daily budget</dt><dd>{reading.dailyBudget?.toFixed(1)}%/day</dd></div>
