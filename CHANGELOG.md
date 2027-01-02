@@ -1,3 +1,8 @@
+# Duo Rail Plus 1.5.0
+
+- Show what is left of a provider's 5-hour limit as a thin arc inside its usage ring. It turns yellow at 25% or less and red at 10% or less. Rings of providers without a 5-hour limit look the same as before.
+- Show the 5-hour limit near the top of the usage popup, with the percentage left and the reset time.
+
 # Duo Rail Plus 1.4.3
 
 - Show Restore in the bottom corner of Settings and plugin pages again, now as a round button. It hides while you type there.

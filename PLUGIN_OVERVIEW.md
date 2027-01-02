@@ -20,7 +20,9 @@ Install and enable **Weekly Usage** for saved history. Plus falls back to **Usag
 
 In **Usage indicators**, check the providers you want, use the arrows to arrange them from top to bottom, then choose **Save**. Hiding a provider here or in its popup only affects Duo Rail Plus. You can hide reset countdowns and pace marks separately.
 
-Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. Tap a swatch to pick a color or enter a six-digit hex value. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading. Estimates stay out of recorded history.
+Green means usage is under pace or up to 5 percentage points ahead. Yellow covers more than 5 through 10 points ahead. Red means more than 10 points ahead. You can change the colors. A dotted Antigravity segment estimates the missing interval from the weekly reset to the first reading.
+
+A thin inner arc and the popup show what is left of a 5-hour limit: yellow at 25% or less, red at 10% or less.
 
 In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily budget and projection. Dotted segments mark estimates.
 
@@ -28,4 +30,4 @@ In the OpenCode popup, choose **Monthly** for the billing cycle graph, daily bud
 
 Expand is on both displays by default. In a custom layout, add **Expand chat** or **Toggle sidebar** from **Buttons**.
 
-Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** keeps chat expanded while you type. Turn on **Always show Expand beside scroll arrows** to add another Expand shortcut there while the rail is visible. This is off by default. Tap **Restore side rail** beside the scroll arrows to bring back the rail. Without an arrow row, Restore appears above the composer or floats if the composer is hidden. Each device remembers your last Expand or Restore, even after bb restarts. Changing **Chat layout** resets it.
+Choose **Chat layout** to change what appears when you open bb. **Rail with my buttons** uses your saved layout. **Rail with Expand button** adds Expand if you haven't placed it yourself. **Full-width chat** keeps chat expanded while you type. Turn on **Always show Expand beside scroll arrows** to add another Expand shortcut there while the rail is visible. Tap **Restore side rail** beside the scroll arrows to bring back the rail. Without an arrow row, Restore appears above the composer or floats if the composer is hidden. Each device remembers your last Expand or Restore, even after bb restarts. Changing **Chat layout** resets it.
